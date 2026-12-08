@@ -767,7 +767,10 @@ textarea:focus-visible {
 }
 
 .field-label {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 700;
@@ -775,6 +778,36 @@ textarea:focus-visible {
   letter-spacing: 0.12em;
   color: var(--color-ink-muted);
   margin-bottom: 0.25rem;
+}
+
+.field-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  padding: 0.1rem 0.4rem;
+  line-height: 1.25;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.section-heading .field-tag {
+  margin-left: 0.4rem;
+  transform: translateY(-2px);
+}
+
+.field-tag--req {
+  border: 1px solid var(--color-danger);
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+}
+
+.field-tag--opt {
+  border: 1px dashed var(--color-rule-soft);
+  color: var(--color-ink-muted);
+  background: transparent;
 }
 
 .input-line,

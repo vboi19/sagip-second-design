@@ -65,19 +65,6 @@ public class ReportController(ISagipStore store) : SagipControllerBase(store)
         var draft = HttpContext.Session.GetReportDraft() ?? new ReportWizardDraft();
         draft.Honeypot = honeypot;
 
-        if (navAction == "skip")
-        {
-            // Bug fix: ensure valid clean defaults when skipping so Step 4 never fails on hidden Step 1 fields
-            draft.WithinBarangay = "yes";
-            draft.IsThirdParty = false;
-            draft.RelationshipToVictim = string.Empty;
-            draft.VictimType = "Woman";
-            draft.ChildMotherAbused = null;
-            draft.Step = 2;
-            HttpContext.Session.SetReportDraft(draft);
-            return RedirectToAction(nameof(Index), new { step = 2 });
-        }
-
         draft.WithinBarangay = withinBarangay is "yes" or "no" or "unsure" ? withinBarangay : "yes";
         draft.IsThirdParty = settings.AllowThirdPartyReports && isThirdParty;
         draft.RelationshipToVictim = relationshipToVictim?.Trim() ?? string.Empty;
@@ -133,15 +120,6 @@ public class ReportController(ISagipStore store) : SagipControllerBase(store)
             draft.Step = 1;
             HttpContext.Session.SetReportDraft(draft);
             return RedirectToAction(nameof(Index), new { step = 1 });
-        }
-
-        if (navAction == "skip")
-        {
-            draft.ReportType = "Anonymous";
-            draft.AnonUnderstood = true;
-            draft.Step = 3;
-            HttpContext.Session.SetReportDraft(draft);
-            return RedirectToAction(nameof(Index), new { step = 3 });
         }
 
         draft.ReportType = reportType == "Identified" ? "Identified" : "Anonymous";

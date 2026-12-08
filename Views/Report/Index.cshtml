@@ -50,13 +50,9 @@
                 <input id="sagip-hp" name="honeypot" type="text" tabindex="-1" autocomplete="off" value="@d.Honeypot" />
             </div>
 
-            <p class="font-hand" style="color:var(--color-pen);font-size:1.25rem;">
-                you can skip optional items — take your time.
-            </p>
-
             <!-- 1. Who did it happen to? -->
             <section class="stack-2 snap-section pace-stage" data-reveal>
-                <h2 class="section-heading">Who did it happen to?</h2>
+                <h2 class="section-heading">Who did it happen to? <span class="field-tag field-tag--req">Required</span></h2>
                 <input type="hidden" id="rw-third-party" name="isThirdParty" value="@(d.IsThirdParty ? "true" : "false")" />
                 <div class="choice-list choice-list--soft">
                     <button type="button" class="choice-row" data-radio-group="isThirdParty" data-radio-val="false">
@@ -80,7 +76,10 @@
                 @if (Model.Settings.AllowThirdPartyReports)
                 {
                     <div id="rw-rel-wrap" class="@(d.IsThirdParty ? "" : "hidden")" style="padding-top:0.5rem;">
-                        <label for="rel-victim" class="field-label">YOUR RELATIONSHIP TO THE PERSON *</label>
+                        <label for="rel-victim" class="field-label">
+                            <span>YOUR RELATIONSHIP TO THE PERSON</span>
+                            <span class="field-tag field-tag--req">Required</span>
+                        </label>
                         <select id="rel-victim" name="relationshipToVictim" class="select-line" style="max-width:24rem;">
                             <option value="">Select relationship...</option>
                             @foreach (var rel in new[] { "Friend or neighbor", "Family member", "Barangay health worker", "Teacher or school staff", "Coworker", "Other trusted person" })
@@ -94,7 +93,7 @@
 
             <!-- 2. Victim Type (RR-001) -->
             <section class="stack-2 snap-section pace-stage pace-divider" data-reveal>
-                <h2 class="section-heading">The person it happened to is...</h2>
+                <h2 class="section-heading">The person it happened to is... <span class="field-tag field-tag--req">Required</span></h2>
                 <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);padding-bottom:0.25rem;">
                     This decides which law and office applies.
                 </p>
@@ -120,7 +119,7 @@
 
                 <div id="rw-child-box" class="box-dashed stack-3 @(d.VictimType == "Child" ? "" : "hidden")" style="margin-top:0.75rem;">
                     <p class="font-mono" style="font-size:0.75rem;font-weight:700;">
-                        Is the child’s mother or female guardian also experiencing abuse? *
+                        Is the child’s mother or female guardian also experiencing abuse? <span class="field-tag field-tag--req">Required</span>
                     </p>
                     <input type="hidden" id="rw-child-mother" name="childMotherAbused" value="@d.ChildMotherAbused" />
                     <div class="filter-pills">
@@ -144,7 +143,7 @@
             <!-- 3. Barangay Confirmation immediately after Victim Type (RR-007 & RR-012) -->
             <section class="stack-2 snap-section pace-stage pace-divider" data-reveal>
                 <h2 class="section-heading">
-                    Did this happen in, or involve a resident of, @(Model.Settings.HasBarangayName ? Model.Settings.BarangayName : "this barangay")?
+                    Did this happen in, or involve a resident of, @(Model.Settings.HasBarangayName ? Model.Settings.BarangayName : "this barangay")? <span class="field-tag field-tag--req">Required</span>
                 </h2>
                 <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);padding-bottom:0.35rem;">
                     If not, we will show you support contacts and emergency numbers that can help.
@@ -189,10 +188,7 @@
 
             <footer class="flex-between" style="padding-top:1.25rem;border-top:1.5px solid var(--color-ink);">
                 <a asp-controller="Home" asp-action="Index" class="link-underline">← Back to Home</a>
-                <div class="flex-row-wrap" style="gap:1.15rem;">
-                    <button type="submit" name="navAction" value="skip" class="link-underline">Skip this step</button>
-                    <button type="submit" name="navAction" value="next" class="btn-ink">NEXT STEP →</button>
-                </div>
+                <button type="submit" name="navAction" value="next" class="btn-ink">NEXT STEP →</button>
             </footer>
         </form>
     }
@@ -209,7 +205,7 @@
             <div class="snap-section pace-stage pace-stage--medium stack-5" data-reveal>
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
                     <div class="min-w-0 stack-2">
-                        <h2 class="section-heading">How may the desk reach you?</h2>
+                        <h2 class="section-heading">How may the desk reach you? <span class="field-tag field-tag--req">Required</span></h2>
                         <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">
                             You can change this before you send, and withdraw it later under RA 10173.
                         </p>
@@ -244,7 +240,7 @@
                     <label data-paper-check-toggle="rw-anon-understood" style="display:flex;align-items:center;gap:0.75rem;color:var(--color-ink);font-weight:700;cursor:pointer;">
                         <input id="rw-anon-understood" type="checkbox" name="anonUnderstood" value="true" checked="@d.AnonUnderstood" class="sr-only" />
                         @await Html.PartialAsync("_PaperCheckbox", (d.AnonUnderstood, false))
-                        <span>I understand what staying anonymous means.</span>
+                        <span>I understand what staying anonymous means. <span class="field-tag field-tag--req">Required</span></span>
                     </label>
                 </div>
             </div>
@@ -262,19 +258,31 @@
 
                 <div class="grid-2" style="gap:1.25rem 2rem;">
                     <div>
-                        <label for="rep-name" class="field-label">NAME OR NICKNAME</label>
-                        <input id="rep-name" name="reporterName" type="text" value="@d.ReporterName" disabled="@(!isId)" placeholder="optional or full name" class="input-line input-line--soft" />
+                        <label for="rep-name" class="field-label">
+                            <span>NAME OR NICKNAME</span>
+                            <span class="field-tag field-tag--req">Required</span>
+                        </label>
+                        <input id="rep-name" name="reporterName" type="text" value="@d.ReporterName" disabled="@(!isId)" placeholder="nickname or full name" class="input-line input-line--soft" />
                     </div>
                     <div>
-                        <label id="rep-contact-label" for="rep-contact" class="field-label">SAFE @(d.ContactType == "Email" ? "EMAIL" : "NUMBER")</label>
+                        <label for="rep-contact" class="field-label">
+                            <span id="rep-contact-label">SAFE @(d.ContactType == "Email" ? "EMAIL" : "NUMBER")</span>
+                            <span class="field-tag field-tag--req">Required</span>
+                        </label>
                         <input id="rep-contact" name="contactValue" type="@(d.ContactType == "Email" ? "email" : "tel")" value="@d.ContactValue" disabled="@(!isId)" placeholder="@(d.ContactType == "Email" ? "one that the other person cannot see" : "09XX XXX XXXX (private phone)")" class="input-line input-line--soft" />
                     </div>
                     <div>
-                        <label for="rep-safetime" class="field-label">SAFE TIME TO CALL</label>
+                        <label for="rep-safetime" class="field-label">
+                            <span>SAFE TIME TO CALL</span>
+                            <span class="field-tag field-tag--req">Required</span>
+                        </label>
                         <input id="rep-safetime" name="safeContactTime" type="text" value="@d.SafeContactTime" disabled="@(!isId)" placeholder="e.g. weekdays after 6 PM" class="input-line input-line--soft" />
                     </div>
                     <div>
-                        <label for="rep-cover" class="field-label">IF SOMEONE ELSE ANSWERS, SAY</label>
+                        <label for="rep-cover" class="field-label">
+                            <span>IF SOMEONE ELSE ANSWERS, SAY</span>
+                            <span class="field-tag field-tag--opt">Optional</span>
+                        </label>
                         <input id="rep-cover" name="coverPhrase" type="text" value="@d.CoverPhrase" disabled="@(!isId)" placeholder='e.g. "a survey about the barangay"' class="input-line input-line--soft" />
                     </div>
                 </div>
@@ -283,7 +291,7 @@
                     <label data-paper-check-toggle="rw-contact-consent" style="display:flex;align-items:flex-start;gap:0.75rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.55;cursor:pointer;">
                         <input id="rw-contact-consent" type="checkbox" name="contactConsent" value="true" checked="@d.ContactConsent" class="sr-only" />
                         @await Html.PartialAsync("_PaperCheckbox", (d.ContactConsent, false))
-                        <span>I give permission for the VAWC desk to contact me safely. I can withdraw this consent anytime using my reference code (RA 10173).</span>
+                        <span>I give permission for the VAWC desk to contact me safely. I can withdraw this consent anytime using my reference code (RA 10173). <span class="field-tag field-tag--req">Required</span></span>
                     </label>
 
                     @if (d.IsThirdParty)
@@ -292,19 +300,19 @@
                             <label data-paper-check-toggle="rw-victim-consent" style="display:flex;align-items:flex-start;gap:0.75rem;font-family:var(--font-mono);font-size:0.75rem;color:var(--color-ink-mid);cursor:pointer;">
                                 <input id="rw-victim-consent" type="checkbox" name="victimContactConsent" value="true" checked="@d.VictimContactConsent" class="sr-only" />
                                 @await Html.PartialAsync("_PaperCheckbox", (d.VictimContactConsent, false))
-                                <span>Optional: The victim also agreed to be contacted separately by the VAWC desk.</span>
+                                <span>The victim also agreed to be contacted separately by the VAWC desk. <span class="field-tag field-tag--opt">Optional</span></span>
                             </label>
 
                             <div id="rw-victim-fields" class="grid-2 @(d.VictimContactConsent ? "" : "hidden")" style="gap:0.85rem;">
-                                <input type="text" name="victimName" value="@d.VictimName" placeholder="Victim name" class="input-line input-line--soft" style="font-size:0.75rem;" />
+                                <input type="text" name="victimName" value="@d.VictimName" placeholder="Victim name (optional)" class="input-line input-line--soft" style="font-size:0.75rem;" />
                                 <div style="display:flex;gap:0.5rem;min-width:0;">
                                     <select name="victimContactType" class="select-line" style="width:auto;font-size:0.75rem;">
                                         <option value="Phone" selected="@(d.VictimContactType == "Phone")">Phone</option>
                                         <option value="Email" selected="@(d.VictimContactType == "Email")">Email</option>
                                     </select>
-                                    <input type="text" name="victimContactValue" value="@d.VictimContactValue" placeholder="Contact number / email" class="input-line input-line--soft" style="flex:1;font-size:0.75rem;" />
+                                    <input type="text" name="victimContactValue" value="@d.VictimContactValue" placeholder="Contact number / email (required)" class="input-line input-line--soft" style="flex:1;font-size:0.75rem;" />
                                 </div>
-                                <input type="text" name="victimSafeContactTime" value="@d.VictimSafeContactTime" placeholder="Victim safe time to call" class="input-line input-line--soft" style="grid-column:1 / -1;font-size:0.75rem;" />
+                                <input type="text" name="victimSafeContactTime" value="@d.VictimSafeContactTime" placeholder="Victim safe time to call (optional)" class="input-line input-line--soft" style="grid-column:1 / -1;font-size:0.75rem;" />
                             </div>
                         </div>
                     }
@@ -313,10 +321,7 @@
 
             <footer class="flex-between" style="padding-top:1.25rem;border-top:1.5px solid var(--color-ink);">
                 <button type="submit" name="navAction" value="prev" class="link-underline link-underline--ink">← Previous step</button>
-                <div class="flex-row-wrap" style="gap:1.15rem;">
-                    <button type="submit" name="navAction" value="skip" class="link-underline">Skip (stay anonymous)</button>
-                    <button type="submit" name="navAction" value="next" class="btn-ink">NEXT STEP →</button>
-                </div>
+                <button type="submit" name="navAction" value="next" class="btn-ink">NEXT STEP →</button>
             </footer>
         </form>
     }
@@ -332,7 +337,7 @@
             <input type="hidden" id="rw-log-consent-input" name="logAttachmentConsent" value="@(d.LogAttachmentConsent ? "true" : "false")" />
 
             <section class="stack-2 snap-section pace-stage" data-reveal>
-                <h2 class="section-heading">In your own words, what happened?</h2>
+                <h2 class="section-heading">In your own words, what happened? <span class="field-tag field-tag--req">Required</span></h2>
                 <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">
                     Share only what you are comfortable with. There is no wrong way to say it.
                 </p>
@@ -349,21 +354,30 @@
             <div class="snap-section pace-stage pace-stage--medium pace-divider stack-6" data-reveal>
                 <div class="grid-3" style="gap:1.25rem;">
                     <div>
-                        <label for="inc-when" class="field-label">WHEN IT HAPPENED (ROUGHLY)</label>
+                        <label for="inc-when" class="field-label">
+                            <span>WHEN IT HAPPENED (ROUGHLY)</span>
+                            <span class="field-tag field-tag--opt">Optional</span>
+                        </label>
                         <input id="inc-when" name="incidentDate" type="text" value="@d.IncidentDate" placeholder="e.g. last night / it keeps happening" class="input-line input-line--soft input-line--hand" />
                     </div>
                     <div>
-                        <label for="inc-where" class="field-label">WHERE (PUROK / LANDMARK)</label>
-                        <input id="inc-where" name="incidentLocation" type="text" value="@d.IncidentLocation" placeholder="optional" class="input-line input-line--soft" />
+                        <label for="inc-where" class="field-label">
+                            <span>WHERE (PUROK / LANDMARK)</span>
+                            <span class="field-tag field-tag--opt">Optional</span>
+                        </label>
+                        <input id="inc-where" name="incidentLocation" type="text" value="@d.IncidentLocation" placeholder="e.g. Purok 3, near the chapel" class="input-line input-line--soft" />
                     </div>
                     <div>
-                        <label for="inc-who" class="field-label">WHO DID IT (OPTIONAL)</label>
+                        <label for="inc-who" class="field-label">
+                            <span>WHO DID IT</span>
+                            <span class="field-tag field-tag--opt">Optional</span>
+                        </label>
                         <input id="inc-who" name="offenderRelationship" type="text" value="@d.OffenderRelationship" placeholder="e.g. partner, relative" class="input-line input-line--soft" />
                     </div>
                 </div>
 
                 <section class="stack-2" style="padding-top:0.75rem;">
-                    <h2 class="section-heading">Are there children in the household?</h2>
+                    <h2 class="section-heading">Are there children in the household? <span class="field-tag field-tag--opt">Optional</span></h2>
                     <input type="hidden" id="rw-children" name="childrenInvolved" value="@d.ChildrenInvolved" />
                     <div class="choice-list choice-list--soft">
                         @foreach (var opt in new (string Val, string Label)[]
