@@ -1,0 +1,87 @@
+@import "@fontsource/special-elite/400.css";
+@import "@fontsource/courier-prime/400.css";
+@import "@fontsource/courier-prime/700.css";
+@import "@fontsource/courier-prime/400-italic.css";
+@import "@fontsource/caveat/400.css";
+@import "@fontsource/caveat/600.css";
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Special Elite", "Courier Prime", "Courier New", monospace;
+  --font-sans: "Courier Prime", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: "Courier Prime", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-hand: "Caveat", cursive;
+
+  --color-manila: #C9B58C;
+  --color-manila-tab: #DFCCA3;
+  --color-manila-border: #AE9A70;
+  --color-paper: #FBF9F2;
+  --color-stub: #F4EFE1;
+  --color-ink: #181614;
+  --color-ink-muted: #5C554B;
+  --color-pen: #1E4D9B;
+  --color-stamp: #C4251C;
+  --color-stamp-dark: #A11C15;
+  --color-blush: #F9E4E1;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #181614;
+    background-color: #C9B58C;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, .font-display, .font-typewriter {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    &:focus-visible {
+      outline: 2px solid #1E4D9B;
+      outline-offset: 2px;
+    }
+  }
+}
+
+.font-hand {
+  font-family: var(--font-hand);
+}
+
+.paper-sheet {
+  background-color: #FBF9F2;
+  box-shadow: 4px 5px 0 rgba(24, 22, 20, 0.14);
+  border: 1px solid #B9A782;
+}
+
+.ruled-notebook {
+  background-color: #FBF9F2;
+  background-image:
+    linear-gradient(to right, transparent 0, transparent 28px, #E3A7A1 28px, #E3A7A1 29.5px, transparent 29.5px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 29px, #CFD9E8 29px, #CFD9E8 30px);
+  line-height: 30px;
+}
+
+.index-card-ruled {
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(to bottom, transparent 0, transparent 34px, #E4A6A1 34px, #E4A6A1 35.5px, transparent 35.5px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 25px, #D7E0EE 25px, #D7E0EE 26px);
+  box-shadow: 2px 2px 0 rgba(24, 22, 20, 0.08);
+  border: 1px solid #C8C0AE;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
