@@ -85,7 +85,7 @@
         var activeOrder = stages.FirstOrDefault(s => s.Key == Model.Result.Status).Order;
         if (activeOrder == 0) activeOrder = 1;
 
-        <div class="stack-6 snap-section" style="padding-top:1.5rem;" data-reveal>
+        <div class="stack-6" style="padding-top:1.5rem;" data-reveal>
             <div class="stack-2">
                 <h2 class="hero-heading">@headline.Title</h2>
                 <p class="font-mono" style="font-size:0.875rem;color:var(--color-ink-mid);max-width:42rem;line-height:1.6;">
@@ -125,7 +125,7 @@
             }
 
             <!-- Bottom 2-Column Strip: Receiving Office + Contact Consent Box -->
-            <div class="md-grid-12 snap-section" style="padding-top:2rem;border-top:1px solid var(--color-rule);align-items:start;" data-reveal>
+            <div class="md-grid-12" style="padding-top:2rem;border-top:1px solid var(--color-rule);align-items:start;" data-reveal>
                 <div class="md-col-5 stack-2 font-mono">
                     <p class="kicker">RECEIVING OFFICE</p>
                     <p style="font-size:0.875rem;font-weight:700;">@Model.Result.ReceivingOffice</p>

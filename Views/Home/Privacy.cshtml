@@ -23,7 +23,7 @@
         <div role="alert" class="alert-banner alert-banner--err-solid">@err</div>
     }
 
-    <div class="snap-section pace-stage pace-stage--medium stack-5" data-reveal>
+    <div class="pace-stage pace-stage--medium stack-5" data-reveal>
         <p class="font-mono" style="font-size:0.875rem;line-height:1.65;">
             SAGIP is a confidential support tool, not an emergency service. Please review these commitments before submitting a report.
         </p>
@@ -39,7 +39,7 @@
         </ol>
     </div>
 
-    <div class="md-grid-2 font-mono snap-section pace-divider" style="font-size:0.75rem;padding-top:1.5rem;" data-reveal>
+    <div class="md-grid-2 font-mono pace-divider" style="font-size:0.75rem;padding-top:1.5rem;" data-reveal>
         <div class="box-stub stack-2" style="border-width:1px;">
             <p class="kicker" style="font-weight:700;">DATA PROTECTION OFFICER</p>
             <p style="font-size:0.875rem;font-weight:700;">@Model.Settings.DpoName</p>
@@ -64,7 +64,7 @@
         </p>
     </div>
 
-    <form asp-controller="Home" asp-action="AcknowledgePrivacy" method="post" class="stack-5 snap-section" style="padding-top:1.25rem;" data-reveal>
+    <form asp-controller="Home" asp-action="AcknowledgePrivacy" method="post" class="stack-5" style="padding-top:1.25rem;" data-reveal>
         @Html.AntiForgeryToken()
         <input type="hidden" name="thirdParty" value="@(Model.ThirdParty ? "true" : "false")" />
 

@@ -91,11 +91,6 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-html.has-scroll-snap {
-  scroll-snap-type: y proximity;
-  scroll-padding-top: 1rem;
-}
-
 body {
   margin: 0;
   background-color: var(--color-manila);
@@ -1680,13 +1675,8 @@ textarea:focus-visible {
 }
 
 /* ==========================================================================
-   Trauma-Informed Scroll Snap & Smooth Pop-Up Reveal
+   Section Spacing & Smooth Pop-Up Reveal
    ========================================================================== */
-
-.snap-section {
-  scroll-snap-align: start;
-  scroll-margin-top: 1rem;
-}
 
 .pace-stage {
   padding-top: 1.5rem;
@@ -1729,9 +1719,6 @@ textarea:focus-visible {
 [data-reveal-delay="4"] { transition-delay: 280ms; }
 
 @media (prefers-reduced-motion: reduce) {
-  html.has-scroll-snap {
-    scroll-snap-type: none !important;
-  }
   [data-reveal] {
     opacity: 1 !important;
     transform: none !important;

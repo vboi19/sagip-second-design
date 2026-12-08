@@ -51,7 +51,7 @@
             </div>
 
             <!-- 1. Who did it happen to? -->
-            <section class="stack-2 snap-section pace-stage" data-reveal>
+            <section class="stack-2 pace-stage" data-reveal>
                 <h2 class="section-heading">Who did it happen to? <span class="field-tag field-tag--req">Required</span></h2>
                 <input type="hidden" id="rw-third-party" name="isThirdParty" value="@(d.IsThirdParty ? "true" : "false")" />
                 <div class="choice-list choice-list--soft">
@@ -92,7 +92,7 @@
             </section>
 
             <!-- 2. Victim Type (RR-001) -->
-            <section class="stack-2 snap-section pace-stage pace-divider" data-reveal>
+            <section class="stack-2 pace-stage pace-divider" data-reveal>
                 <h2 class="section-heading">The person it happened to is... <span class="field-tag field-tag--req">Required</span></h2>
                 <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);padding-bottom:0.25rem;">
                     This decides which law and office applies.
@@ -141,7 +141,7 @@
             </section>
 
             <!-- 3. Barangay Confirmation immediately after Victim Type (RR-007 & RR-012) -->
-            <section class="stack-2 snap-section pace-stage pace-divider" data-reveal>
+            <section class="stack-2 pace-stage pace-divider" data-reveal>
                 <h2 class="section-heading">
                     Did this happen in, or involve a resident of, @(Model.Settings.HasBarangayName ? Model.Settings.BarangayName : "this barangay")? <span class="field-tag field-tag--req">Required</span>
                 </h2>
@@ -202,7 +202,7 @@
         <form asp-controller="Report" asp-action="Step2" method="post" class="stack-6" style="padding-top:1.5rem;" id="rw-step2-form">
             @Html.AntiForgeryToken()
 
-            <div class="snap-section pace-stage pace-stage--medium stack-5" data-reveal>
+            <div class="pace-stage pace-stage--medium stack-5" data-reveal>
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
                     <div class="min-w-0 stack-2">
                         <h2 class="section-heading">How may the desk reach you? <span class="field-tag field-tag--req">Required</span></h2>
@@ -246,7 +246,7 @@
             </div>
 
             <!-- Dashed Contact Box (always visible, dimmed when Anonymous) -->
-            <div id="rw-contact-box" class="snap-section stack-5" data-reveal style="border:1px dashed @(isId ? "var(--color-ink)" : "var(--color-rule-soft)");background:var(--color-paper);padding:1.25rem;opacity:@(isId ? "1" : "0.55");transition:opacity 0.15s ease;">
+            <div id="rw-contact-box" class="stack-5" data-reveal style="border:1px dashed @(isId ? "var(--color-ink)" : "var(--color-rule-soft)");background:var(--color-paper);padding:1.25rem;opacity:@(isId ? "1" : "0.55");transition:opacity 0.15s ease;">
                 <div class="flex-between">
                     <p class="kicker">ONLY IF YOU CHOSE &ldquo;YOU MAY CONTACT ME&rdquo;</p>
                     <input type="hidden" id="rw-contact-type" name="contactType" value="@d.ContactType" />
@@ -336,7 +336,7 @@
             <input type="hidden" id="rw-attached-json" name="attachedLogEntriesJson" value="@(d.AttachedLogEntriesJson ?? "[]")" />
             <input type="hidden" id="rw-log-consent-input" name="logAttachmentConsent" value="@(d.LogAttachmentConsent ? "true" : "false")" />
 
-            <section class="stack-2 snap-section pace-stage" data-reveal>
+            <section class="stack-2 pace-stage" data-reveal>
                 <h2 class="section-heading">In your own words, what happened? <span class="field-tag field-tag--req">Required</span></h2>
                 <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">
                     Share only what you are comfortable with. There is no wrong way to say it.
@@ -351,7 +351,7 @@
                 </div>
             </section>
 
-            <div class="snap-section pace-stage pace-stage--medium pace-divider stack-6" data-reveal>
+            <div class="pace-stage pace-stage--medium pace-divider stack-6" data-reveal>
                 <div class="grid-3" style="gap:1.25rem;">
                     <div>
                         <label for="inc-when" class="field-label">
