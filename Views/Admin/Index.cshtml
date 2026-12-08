@@ -1,0 +1,626 @@
+@model AdminWorkspaceViewModel
+@{
+    Layout = "_StaffLayout";
+    var adminTabs = new (string Id, string Label)[]
+    {
+        ("staff", "Staff"),
+        ("contacts", "Contacts"),
+        ("settings", "Settings"),
+        ("audit", "Audit log"),
+        ("stats", "Statistics"),
+    };
+}
+
+<article class="paper-sheet paper-sheet--padded stack-6">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.Settings.FormatKicker("VAWC DESK")</p>
+            <h1 class="sheet-title">ADMIN · SYSTEM LOGBOOK</h1>
+        </div>
+        <span class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">No access to case narratives or identities</span>
+    </header>
+
+    @if (!string.IsNullOrEmpty(Model.FeedbackText))
+    {
+        <div role="alert" class="alert-banner @(Model.FeedbackType == "ok" ? "alert-banner--ok" : "alert-banner--err")">
+            @Model.FeedbackText
+        </div>
+    }
+
+    <!-- 5 Manila Folder Tabs (Mobile-safe grid on < 640px, flush folder tabs on >= 640px) -->
+    <div>
+        <div class="folder-tabs" role="tablist" aria-label="Admin system sections">
+            @foreach (var t in adminTabs)
+            {
+                <a asp-controller="Admin" asp-action="Index" asp-route-tab="@t.Id"
+                   role="tab" aria-selected="@(Model.Tab == t.Id ? "true" : "false")"
+                   class="folder-tab @(Model.Tab == t.Id ? "is-active" : "")">
+                    @t.Label
+                </a>
+            }
+        </div>
+
+        <div class="folder-panel">
+            @* =================================================================
+               TAB: AUDIT LOG
+               ================================================================= *@
+            @if (Model.Tab == "audit")
+            {
+                <div class="stack-5">
+                    <div class="flex-between" style="align-items:flex-end;">
+                        <form asp-controller="Admin" asp-action="Index" method="get" class="grid-3" style="flex:1 1 320px;align-items:end;">
+                            <input type="hidden" name="tab" value="audit" />
+                            <div>
+                                <label for="aud-actor" class="field-label">ACTOR</label>
+                                <input id="aud-actor" name="actorFilter" type="text" value="@Model.ActorFilter" placeholder="All actors" class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                            <div>
+                                <label for="aud-action" class="field-label">ACTION</label>
+                                <input id="aud-action" name="actionFilter" type="text" value="@Model.ActionFilter" placeholder="All actions" class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                            <div style="display:flex;align-items:flex-end;gap:0.5rem;">
+                                <div style="flex:1;min-width:0;">
+                                    <label for="aud-record" class="field-label">RECORD</label>
+                                    <input id="aud-record" name="recordFilter" type="text" value="@Model.RecordFilter" placeholder="Case, Staff..." class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                                <button type="submit" class="btn-outline" style="padding:0.4rem 0.7rem;font-size:11px;">FILTER</button>
+                            </div>
+                        </form>
+
+                        <div class="flex-row-wrap">
+                            @if (!string.IsNullOrEmpty(Model.ActorFilter) || !string.IsNullOrEmpty(Model.ActionFilter) || !string.IsNullOrEmpty(Model.RecordFilter))
+                            {
+                                <a asp-controller="Admin" asp-action="Index" asp-route-tab="audit" class="btn-outline" style="padding:0.45rem 0.75rem;font-size:11px;">CLEAR</a>
+                            }
+                            <form asp-controller="Admin" asp-action="TestCaseGuard" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn-danger-outline">TEST CASE GUARD</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Desktop Audit Ledger Table -->
+                    <div class="ledger-table-wrap">
+                        <table class="ledger-table">
+                            <thead>
+                                <tr>
+                                    <th>WHEN</th>
+                                    <th>ACTOR</th>
+                                    <th>ACTION</th>
+                                    <th>RECORD</th>
+                                    <th>DETAIL</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.FilteredAuditLogs.Count == 0)
+                                {
+                                    <tr><td colspan="5" style="padding:2rem;text-align:center;color:var(--color-ink-muted);">No audit entries match your filter.</td></tr>
+                                }
+                                else
+                                {
+                                    foreach (var log in Model.FilteredAuditLogs)
+                                    {
+                                        var isDenied = log.Action is "AccessDenied" or "LoginFailed";
+                                        var detail = !string.IsNullOrEmpty(log.OldValue) && !string.IsNullOrEmpty(log.NewValue)
+                                            ? $"{log.OldValue} → {log.NewValue}"
+                                            : (log.NewValue ?? "—");
+                                        <tr class="@(isDenied ? "is-alert" : "")">
+                                            <td class="tabular-nums" style="color:var(--color-ink-muted);white-space:nowrap;">@log.CreatedAt.ToLocalTime().ToString("MMM dd, HH:mm")</td>
+                                            <td style="font-weight:700;white-space:nowrap;">@(log.UserName ?? log.ActorType)</td>
+                                            <td style="font-weight:700;white-space:nowrap;@(isDenied ? "color:var(--color-stamp);" : "")">@log.Action</td>
+                                            <td class="tabular-nums" style="color:var(--color-ink-mid);white-space:nowrap;">@log.RecordType@(!string.IsNullOrEmpty(log.RecordId) ? $" · {log.RecordId}" : "")</td>
+                                            <td class="break-words" style="@(isDenied ? "color:#7D1A14;" : "color:var(--color-ink-mid);")">@detail</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Mobile Audit Cards (< 768px) -->
+                    <div class="mobile-ledger-cards">
+                        @if (Model.FilteredAuditLogs.Count == 0)
+                        {
+                            <p class="font-mono" style="padding:1.5rem 0;text-align:center;font-size:0.75rem;color:var(--color-ink-muted);">No audit entries match your filter.</p>
+                        }
+                        else
+                        {
+                            foreach (var log in Model.FilteredAuditLogs)
+                            {
+                                var isDenied = log.Action is "AccessDenied" or "LoginFailed";
+                                var detail = !string.IsNullOrEmpty(log.OldValue) && !string.IsNullOrEmpty(log.NewValue)
+                                    ? $"{log.OldValue} → {log.NewValue}"
+                                    : (log.NewValue ?? "—");
+                                <div class="mobile-ledger-card @(isDenied ? "is-alert" : "")">
+                                    <div class="mobile-ledger-card__top">
+                                        <strong style="@(isDenied ? "color:var(--color-stamp);" : "")">@log.Action</strong>
+                                        <span class="tabular-nums" style="font-size:11px;color:var(--color-ink-muted);">@log.CreatedAt.ToLocalTime().ToString("MMM dd, HH:mm")</span>
+                                    </div>
+                                    <p style="font-weight:700;">@(log.UserName ?? log.ActorType)</p>
+                                    <p style="font-size:11px;color:var(--color-ink-mid);margin-top:0.2rem;">@log.RecordType@(!string.IsNullOrEmpty(log.RecordId) ? $" · {log.RecordId}" : "")</p>
+                                    <p style="font-size:11px;margin-top:0.2rem;@(isDenied ? "color:#7D1A14;" : "color:var(--color-ink-muted);")">@detail</p>
+                                </div>
+                            }
+                        }
+                    </div>
+
+                    <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);">
+                        Append-only metadata log. Narrative text and reporter names are never written here.
+                    </p>
+                </div>
+            }
+
+            @* =================================================================
+               TAB: STAFF ACCOUNTS
+               ================================================================= *@
+            @if (Model.Tab == "staff")
+            {
+                <div class="stack-6">
+                    <div class="grid-3">
+                        @foreach (var k in new (int Val, string Label, string Note)[]
+                        {
+                            (Model.ActiveAdminsCount, "active administrators", "At least one required"),
+                            (Model.ActiveOfficersCount, "active desk officers", "Authorised for case files"),
+                            (Model.PendingInvitesCount, "pending invitations", "Awaiting setup & MFA"),
+                        })
+                        {
+                            <div class="box-solid" style="padding:0.85rem 1rem;">
+                                <p class="font-typewriter tabular-nums" style="font-size:1.85rem;line-height:1;">@k.Val.ToString("D2")</p>
+                                <p class="font-mono" style="font-size:0.75rem;font-weight:700;margin-top:0.25rem;">@k.Label</p>
+                                <p class="font-mono" style="font-size:10px;color:var(--color-ink-muted);">@k.Note</p>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="lg-grid-12" style="align-items:start;">
+                        <div class="lg-col-8">
+                            <!-- Desktop Staff Table -->
+                            <div class="ledger-table-wrap">
+                                <table class="ledger-table">
+                                    <thead>
+                                        <tr>
+                                            <th>STAFF MEMBER</th>
+                                            <th>ROLE</th>
+                                            <th>MFA</th>
+                                            <th>STATUS</th>
+                                            <th style="text-align:right;">ACTIONS</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var u in Model.StaffUsers)
+                                        {
+                                            var isLastAdmin = u.Role == SagipConstants.RoleAdministrator && u.Status == SagipConstants.UserStatusActive && Model.ActiveAdminsCount <= 1;
+                                            var statusColor = u.Status == SagipConstants.UserStatusActive ? "var(--color-green)" : u.Status == SagipConstants.UserStatusPending ? "var(--color-amber)" : "var(--color-rule)";
+                                            <tr>
+                                                <td>
+                                                    <p style="font-weight:700;">@u.FullName</p>
+                                                    <p class="break-words" style="font-size:11px;color:var(--color-ink-muted);">@u.Email</p>
+                                                </td>
+                                                <td style="color:var(--color-ink-mid);white-space:nowrap;">@(u.Role == SagipConstants.RoleDeskOfficer ? "Desk Officer" : "Admin")</td>
+                                                <td style="color:var(--color-ink-mid);white-space:nowrap;">@u.MfaMethod</td>
+                                                <td style="font-weight:700;color:@statusColor;white-space:nowrap;">@u.Status</td>
+                                                <td style="text-align:right;white-space:nowrap;">
+                                                    <div style="display:inline-flex;gap:0.75rem;">
+                                                        @if (u.Status == SagipConstants.UserStatusPending)
+                                                        {
+                                                            <form asp-controller="Admin" asp-action="ResendResetLink" method="post" style="display:inline;">
+                                                                @Html.AntiForgeryToken()
+                                                                <input type="hidden" name="userId" value="@u.UserId" />
+                                                                <input type="hidden" name="isInvite" value="true" />
+                                                                <button type="submit" class="link-underline link-underline--ink" style="font-weight:700;">Resend</button>
+                                                            </form>
+                                                            <form asp-controller="Admin" asp-action="RevokeInvite" method="post" style="display:inline;">
+                                                                @Html.AntiForgeryToken()
+                                                                <input type="hidden" name="userId" value="@u.UserId" />
+                                                                <button type="submit" class="link-underline link-underline--danger" style="font-weight:700;">Revoke</button>
+                                                            </form>
+                                                        }
+                                                        else
+                                                        {
+                                                            <form asp-controller="Admin" asp-action="ResendResetLink" method="post" style="display:inline;">
+                                                                @Html.AntiForgeryToken()
+                                                                <input type="hidden" name="userId" value="@u.UserId" />
+                                                                <button type="submit" class="link-underline link-underline--ink">Reset</button>
+                                                            </form>
+                                                            @if (u.Status == SagipConstants.UserStatusActive)
+                                                            {
+                                                                <button type="button"
+                                                                        data-open-deactivate
+                                                                        data-user-id="@u.UserId"
+                                                                        data-user-name="@u.FullName"
+                                                                        data-user-role="@u.Role"
+                                                                        data-last-admin="@(isLastAdmin ? "true" : "false")"
+                                                                        class="link-underline link-underline--danger" style="font-weight:700;">
+                                                                    Deactivate
+                                                                </button>
+                                                            }
+                                                            else
+                                                            {
+                                                                <form asp-controller="Admin" asp-action="ToggleStaffActive" method="post" style="display:inline;">
+                                                                    @Html.AntiForgeryToken()
+                                                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                                                    <button type="submit" class="link-underline link-underline--danger" style="font-weight:700;">Reactivate</button>
+                                                                </form>
+                                                            }
+                                                        }
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Mobile Staff Cards (< 768px) -->
+                            <div class="mobile-ledger-cards">
+                                @foreach (var u in Model.StaffUsers)
+                                {
+                                    var isLastAdmin = u.Role == SagipConstants.RoleAdministrator && u.Status == SagipConstants.UserStatusActive && Model.ActiveAdminsCount <= 1;
+                                    var statusColor = u.Status == SagipConstants.UserStatusActive ? "var(--color-green)" : u.Status == SagipConstants.UserStatusPending ? "var(--color-amber)" : "var(--color-rule)";
+                                    <div class="mobile-ledger-card stack-2">
+                                        <div class="mobile-ledger-card__top">
+                                            <strong>@u.FullName</strong>
+                                            <span style="font-weight:700;color:@statusColor;">@u.Status</span>
+                                        </div>
+                                        <p style="font-size:11px;color:var(--color-ink-muted);">@u.Email</p>
+                                        <p style="font-size:11px;color:var(--color-ink-mid);">
+                                            @(u.Role == SagipConstants.RoleDeskOfficer ? "Desk Officer" : "Administrator") · MFA: @u.MfaMethod
+                                        </p>
+                                        <div class="flex-row-wrap" style="padding-top:0.35rem;gap:0.85rem;">
+                                            @if (u.Status == SagipConstants.UserStatusPending)
+                                            {
+                                                <form asp-controller="Admin" asp-action="ResendResetLink" method="post" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                                    <input type="hidden" name="isInvite" value="true" />
+                                                    <button type="submit" class="link-underline link-underline--ink" style="font-weight:700;">Resend</button>
+                                                </form>
+                                                <form asp-controller="Admin" asp-action="RevokeInvite" method="post" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                                    <button type="submit" class="link-underline link-underline--danger" style="font-weight:700;">Revoke</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form asp-controller="Admin" asp-action="ResendResetLink" method="post" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@u.UserId" />
+                                                    <button type="submit" class="link-underline link-underline--ink">Reset</button>
+                                                </form>
+                                                @if (u.Status == SagipConstants.UserStatusActive)
+                                                {
+                                                    <button type="button"
+                                                            data-open-deactivate
+                                                            data-user-id="@u.UserId"
+                                                            data-user-name="@u.FullName"
+                                                            data-user-role="@u.Role"
+                                                            data-last-admin="@(isLastAdmin ? "true" : "false")"
+                                                            class="link-underline link-underline--danger" style="font-weight:700;">
+                                                        Deactivate
+                                                    </button>
+                                                }
+                                                else
+                                                {
+                                                    <form asp-controller="Admin" asp-action="ToggleStaffActive" method="post" style="display:inline;">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="userId" value="@u.UserId" />
+                                                        <button type="submit" class="link-underline link-underline--danger" style="font-weight:700;">Reactivate</button>
+                                                    </form>
+                                                }
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Issue New Account Form -->
+                        <form asp-controller="Admin" asp-action="CreateStaff" method="post" class="lg-col-4 box-dashed stack-4 font-mono" style="border-color:var(--color-ink);font-size:0.75rem;">
+                            @Html.AntiForgeryToken()
+                            <h2 class="section-heading" style="font-size:1.25rem;">Issue staff account</h2>
+
+                            <div>
+                                <label for="new-staff-name" class="field-label">FULL NAME</label>
+                                <input id="new-staff-name" name="newName" type="text" required placeholder="e.g. Josefa Lim" class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                            <div>
+                                <label for="new-staff-email" class="field-label">WORK EMAIL</label>
+                                <input id="new-staff-email" name="newEmail" type="email" required placeholder="name@barangay.gov.ph" class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                            <div>
+                                <label for="new-staff-role" class="field-label">ROLE</label>
+                                <select id="new-staff-role" name="newRole" class="select-line" style="font-size:0.75rem;">
+                                    <option value="DeskOfficer">Desk Officer</option>
+                                    <option value="Administrator">Administrator</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="new-staff-mfa" class="field-label">SECOND VERIFICATION</label>
+                                <select id="new-staff-mfa" name="newMfa" class="select-line" style="font-size:0.75rem;">
+                                    <option value="Authenticator">Authenticator app</option>
+                                    <option value="Email">Email code</option>
+                                </select>
+                            </div>
+
+                            <button type="submit" class="btn-ink" style="width:100%;">ISSUE SETUP TOKEN</button>
+
+                            @if (!string.IsNullOrEmpty(Model.IssuedToken))
+                            {
+                                <div class="box-solid stack-2" style="padding:0.75rem;">
+                                    <p class="kicker" style="font-weight:700;">ONE-TIME SETUP TOKEN</p>
+                                    <p class="break-words" style="font-weight:700;color:var(--color-pen);">@Model.IssuedToken</p>
+                                </div>
+                            }
+                        </form>
+                    </div>
+                </div>
+            }
+
+            @* =================================================================
+               TAB: SUPPORT CONTACTS
+               ================================================================= *@
+            @if (Model.Tab == "contacts")
+            {
+                <div class="stack-6">
+                    <div class="flex-between" style="border-bottom:1px solid var(--color-rule-soft);padding-bottom:0.75rem;">
+                        <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-mid);">
+                            Published offices appear immediately on the public Support Contacts page. Drafts remain hidden until verified.
+                        </p>
+                        <a asp-controller="Admin" asp-action="Index" asp-route-tab="contacts" asp-route-newContact="true" class="btn-ink" style="padding:0.5rem 0.95rem;">
+                            + ADD OFFICE
+                        </a>
+                    </div>
+
+                    <div class="grid-2">
+                        @foreach (var sc in Model.SupportContacts)
+                        {
+                            var isDraft = string.Equals(sc.PublicationStatus, "Draft", StringComparison.OrdinalIgnoreCase);
+                            <div class="index-card-ruled" style="padding:1rem;display:flex;flex-direction:column;justify-content:space-between;gap:0.75rem;">
+                                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem;">
+                                    <div class="min-w-0" style="flex:1 1 0;">
+                                        <p class="kicker" style="font-weight:700;">@(isDraft ? "DRAFT · VERIFICATION NEEDED" : "PUBLISHED")</p>
+                                        <h3 class="font-typewriter break-words" style="font-size:1.1rem;padding-top:0.25rem;">@sc.OfficeNameEn</h3>
+                                        <p class="font-mono break-words" style="font-size:11px;color:var(--color-ink-muted);">@sc.OfficeNameFil</p>
+                                    </div>
+                                    <a asp-controller="Admin" asp-action="Index" asp-route-tab="contacts" asp-route-editContactId="@sc.ContactId" class="btn-outline" style="padding:0.25rem 0.65rem;font-size:11px;flex-shrink:0;">
+                                        EDIT
+                                    </a>
+                                </div>
+
+                                <div class="font-mono stack-2" style="font-size:0.75rem;">
+                                    <p class="tabular-nums" style="font-weight:700;">@sc.Phone</p>
+                                    <p style="color:var(--color-ink-mid);">@sc.HoursEn</p>
+                                    @if (!string.IsNullOrEmpty(sc.AddressEn))
+                                    {
+                                        <p class="break-words" style="font-size:11px;color:var(--color-ink-muted);">@sc.AddressEn</p>
+                                    }
+                                    @if (!string.IsNullOrEmpty(sc.GuidanceEn))
+                                    {
+                                        <p class="break-words" style="font-size:11px;color:var(--color-ink-mid);">@sc.GuidanceEn</p>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+
+                    @if (Model.EditingContact != null)
+                    {
+                        var ec = Model.EditingContact;
+                        <form asp-controller="Admin" asp-action="SaveContact" method="post" class="box-stub stack-4 font-mono" style="font-size:0.75rem;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="contactId" value="@ec.ContactId" />
+
+                            <div class="flex-between" style="border-bottom:1px solid var(--color-rule-soft);padding-bottom:0.5rem;">
+                                <h3 class="section-heading" style="font-size:1.25rem;">
+                                    @(!string.IsNullOrEmpty(ec.ContactId) ? $"Edit · {ec.OfficeNameEn}" : "Add new support office")
+                                </h3>
+                                <span style="font-size:11px;font-weight:700;color:var(--color-stamp);">Never publish personal phone numbers</span>
+                            </div>
+
+                            <div class="grid-2">
+                                <div>
+                                    <label for="ec-name-en" class="field-label">OFFICE NAME (EN) *</label>
+                                    <input id="ec-name-en" name="officeNameEn" type="text" required value="@ec.OfficeNameEn" class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="ec-name-fil" class="field-label">OFFICE NAME (FIL) *</label>
+                                    <input id="ec-name-fil" name="officeNameFil" type="text" value="@ec.OfficeNameFil" class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="ec-cat" class="field-label">CATEGORY</label>
+                                    <select id="ec-cat" name="categoryEn" class="select-line" style="font-size:0.75rem;">
+                                        @foreach (var cat in new[] { "Receives SAGIP reports", "Support office · Police assistance", "Support office · Shelter & counseling", "Support office · Medical care", "Support office · Legal aid" })
+                                        {
+                                            <option value="@cat" selected="@(ec.CategoryEn == cat)">@cat</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="ec-phone" class="field-label">PHONE *</label>
+                                    <input id="ec-phone" name="phone" type="text" required value="@ec.Phone" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="ec-hours" class="field-label">HOURS (EN) *</label>
+                                    <input id="ec-hours" name="hoursEn" type="text" required value="@ec.HoursEn" class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="ec-addr" class="field-label">OFFICE ADDRESS *</label>
+                                    <input id="ec-addr" name="addressEn" type="text" value="@ec.AddressEn" placeholder="Barangay Hall Annex..." class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                                <div style="grid-column:1 / -1;">
+                                    <label for="ec-guid" class="field-label">PUBLIC GUIDANCE *</label>
+                                    <textarea id="ec-guid" name="guidanceEn" rows="2" class="textarea-box">@ec.GuidanceEn</textarea>
+                                </div>
+                            </div>
+
+                            <label data-paper-check-toggle="ec-verified-cb" class="box-dashed" style="border-color:var(--color-ink);background:var(--color-paper);display:flex;align-items:flex-start;gap:0.75rem;padding:0.75rem;cursor:pointer;">
+                                <input id="ec-verified-cb" type="checkbox" name="contactVerified" value="true" class="sr-only" />
+                                @await Html.PartialAsync("_PaperCheckbox", (false, false))
+                                <span style="line-height:1.45;">I verified these phone numbers, office hours, and public guidance directly with the receiving office.</span>
+                            </label>
+
+                            <div class="flex-row-wrap">
+                                <button type="submit" id="ec-publish-btn" name="publishAction" value="publish" disabled class="btn-ink btn-disabled">PUBLISH UPDATE</button>
+                                <button type="submit" name="publishAction" value="draft" class="btn-outline">SAVE DRAFT</button>
+                                <a asp-controller="Admin" asp-action="Index" asp-route-tab="contacts" class="link-underline">Cancel</a>
+                            </div>
+                        </form>
+                    }
+                </div>
+            }
+
+            @* =================================================================
+               TAB: SYSTEM SETTINGS
+               ================================================================= *@
+            @if (Model.Tab == "settings")
+            {
+                var s = Model.Settings;
+                <form asp-controller="Admin" asp-action="SaveSettings" method="post" class="stack-6 font-mono" style="font-size:0.75rem;">
+                    @Html.AntiForgeryToken()
+
+                    <div class="lg-grid-2" style="align-items:start;">
+                        <!-- Col 1: Staff Security -->
+                        <div class="box-solid stack-4">
+                            <h2 class="section-heading" style="font-size:1.25rem;border-bottom:1px solid var(--color-rule-soft);padding-bottom:0.5rem;">
+                                Staff security
+                            </h2>
+                            <div class="grid-2">
+                                <div>
+                                    <label for="set-timeout" class="field-label">SESSION TIMEOUT (MIN)</label>
+                                    <input id="set-timeout" name="sessionTimeoutMinutes" type="number" min="5" max="60" value="@s.SessionTimeoutMinutes" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="set-alert" class="field-label">IDLE ALERT (HOURS)</label>
+                                    <input id="set-alert" name="alertThresholdHours" type="number" min="1" value="@s.AlertThresholdHours" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="set-lock-tries" class="field-label">LOCKOUT AFTER TRIES</label>
+                                    <input id="set-lock-tries" name="lockoutThreshold" type="number" min="3" max="10" value="@s.LockoutThreshold" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="set-lock-dur" class="field-label">LOCKOUT DURATION (MIN)</label>
+                                    <input id="set-lock-dur" name="lockoutDurationMinutes" type="number" min="5" max="60" value="@s.LockoutDurationMinutes" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Col 2: Reporting & Privacy -->
+                        <div class="box-solid stack-4">
+                            <h2 class="section-heading" style="font-size:1.25rem;border-bottom:1px solid var(--color-rule-soft);padding-bottom:0.5rem;">
+                                Reporting &amp; privacy
+                            </h2>
+                            <div class="grid-2">
+                                <div>
+                                    <label for="set-brgy" class="field-label">BARANGAY NAME</label>
+                                    <input id="set-brgy" name="barangayName" type="text" value="@s.BarangayName" placeholder="Not yet assigned" class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="set-office" class="field-label">RECEIVING OFFICE</label>
+                                    <input id="set-office" name="receivingOfficeName" type="text" value="@s.ReceivingOfficeName" class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="set-dpo" class="field-label">DATA PROTECTION OFFICER</label>
+                                    <input id="set-dpo" name="dpoName" type="text" value="@s.DpoName" class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="set-ret" class="field-label">RETENTION (YEARS)</label>
+                                    <input id="set-ret" name="retentionYears" type="number" min="1" value="@s.RetentionYears" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                            </div>
+
+                            <div class="stack-3" style="padding-top:0.65rem;border-top:1px dashed var(--color-rule-soft);">
+                                <label data-paper-check-toggle="set-tp-cb" style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;">
+                                    <input id="set-tp-cb" type="checkbox" name="allowThirdPartyReports" value="true" checked="@s.AllowThirdPartyReports" class="sr-only" />
+                                    @await Html.PartialAsync("_PaperCheckbox", (s.AllowThirdPartyReports, false))
+                                    <span>Allow third-party concern reports</span>
+                                </label>
+                                <label data-paper-check-toggle="set-cc-cb" style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;">
+                                    <input id="set-cc-cb" type="checkbox" name="requireContactConsent" value="true" checked="@s.RequireContactConsent" class="sr-only" />
+                                    @await Html.PartialAsync("_PaperCheckbox", (s.RequireContactConsent, false))
+                                    <span>Require explicit contact consent on identified reports</span>
+                                </label>
+                                <label data-paper-check-toggle="set-sc-cb" style="display:flex;align-items:center;gap:0.75rem;cursor:pointer;">
+                                    <input id="set-sc-cb" type="checkbox" name="smallCountSuppression" value="true" checked="@s.SmallCountSuppression" class="sr-only" />
+                                    @await Html.PartialAsync("_PaperCheckbox", (s.SmallCountSuppression, false))
+                                    <span>Enforce small-count suppression (&lt; 3) in statistics</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <button type="submit" class="btn-ink">SAVE SYSTEM SETTINGS</button>
+                    </div>
+                </form>
+            }
+
+            @* =================================================================
+               TAB: ANONYMIZED STATISTICS
+               ================================================================= *@
+            @if (Model.Tab == "stats" && Model.Stats != null)
+            {
+                @await Html.PartialAsync("_AnonymizedStatsPanel", Model.Stats)
+            }
+        </div>
+    </div>
+</article>
+
+<!-- Deactivate Confirmation / Last Active Admin Blocked Modal -->
+<div id="admin-deactivate-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="deact-title">
+    <div class="modal-card stack-5">
+        <div class="flex-between" style="align-items:flex-start;border-bottom:1px solid var(--color-rule-soft);padding-bottom:0.75rem;">
+            <div>
+                <p id="deact-kicker" class="kicker" style="color:var(--color-stamp);font-weight:700;">ACCOUNT STATUS CHANGE</p>
+                <h2 id="deact-title" class="section-heading" style="margin-top:0.2rem;">Deactivate staff?</h2>
+            </div>
+            <button type="button" data-close-deactivate aria-label="Close modal" style="background:none;border:0;font-weight:700;font-size:0.9rem;color:var(--color-ink-muted);cursor:pointer;">✕</button>
+        </div>
+
+        <div id="deact-body-blocked" class="alert-banner alert-banner--err hidden" style="font-weight:400;color:#7D1A14;">
+            The system must always keep at least one active administrator. Create and activate another administrator account before deactivating <span id="deact-blocked-name"></span>.
+        </div>
+
+        <div id="deact-body-confirm" class="alert-banner alert-banner--err hidden stack-2" style="font-weight:400;color:#7D1A14;">
+            <p style="font-weight:700;color:var(--color-stamp);text-transform:uppercase;">IMMEDIATE ACCESS REMOVAL</p>
+            <p id="deact-confirm-text"></p>
+        </div>
+
+        <form asp-controller="Admin" asp-action="ToggleStaffActive" method="post" class="flex-row-wrap" style="justify-content:flex-end;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="deact-user-id" name="userId" value="" />
+            <button type="button" id="deact-cancel-btn" data-close-deactivate class="btn-outline" style="padding:0.45rem 0.9rem;">CANCEL</button>
+            <button type="submit" id="deact-confirm-btn" class="btn-danger" style="padding:0.45rem 0.9rem;">CONFIRM DEACTIVATE</button>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const roleSelect = document.getElementById('new-staff-role');
+        const mfaSelect = document.getElementById('new-staff-mfa');
+        if (roleSelect && mfaSelect) {
+            const syncMfa = () => {
+                if (roleSelect.value === 'Administrator') {
+                    mfaSelect.value = 'Authenticator';
+                    mfaSelect.disabled = true;
+                } else {
+                    mfaSelect.disabled = false;
+                }
+            };
+            roleSelect.addEventListener('change', syncMfa);
+            syncMfa();
+        }
+
+        const verCb = document.getElementById('ec-verified-cb');
+        const pubBtn = document.getElementById('ec-publish-btn');
+        if (verCb && pubBtn) {
+            verCb.addEventListener('change', () => {
+                pubBtn.disabled = !verCb.checked;
+                pubBtn.classList.toggle('btn-disabled', !verCb.checked);
+            });
+        }
+    })();
+</script>
+}

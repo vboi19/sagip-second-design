@@ -1,0 +1,76 @@
+@{
+    Layout = null;
+    var forecast = new (string Day, string Cond, string Temp)[]
+    {
+        ("Monday", "Fair morning, isolated showers", "31° / 25°"),
+        ("Tuesday", "Partly cloudy skies", "32° / 25°"),
+        ("Wednesday", "Light easterly breeze", "31° / 24°"),
+        ("Thursday", "Scattered afternoon clouds", "30° / 24°"),
+        ("Friday", "Sunny intervals", "32° / 25°"),
+    };
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Metro Manila Daily Weather &amp; Tide Bulletin</title>
+    <link rel="stylesheet" href="~/css/sagip.css" asp-append-version="true" />
+</head>
+<body class="bulletin-page">
+    <header class="bulletin-header">
+        <div class="bulletin-container flex-between">
+            <div style="display:flex;align-items:center;gap:0.65rem;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0369A1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>
+                </svg>
+                <span style="font-weight:600;font-size:1.05rem;color:#0F172A;">
+                    Metro Manila Daily Weather &amp; Tide Bulletin
+                </span>
+            </div>
+            <span class="tabular-nums" style="font-size:0.75rem;color:#64748B;">Updated 06:00 AM PHT</span>
+        </div>
+    </header>
+
+    <main class="bulletin-container stack-6" style="padding:2rem 1.25rem;">
+        <div class="bulletin-card stack-4">
+            <div class="flex-between" style="align-items:baseline;">
+                <div>
+                    <p style="font-size:0.75rem;font-weight:500;color:#64748B;">Today’s Outlook</p>
+                    <h1 style="font-family:inherit;font-size:1.45rem;font-weight:600;color:#0F172A;margin-top:0.25rem;">
+                        Partly cloudy with brief afternoon rainshowers
+                    </h1>
+                </div>
+                <div class="tabular-nums" style="font-size:1.9rem;font-weight:600;color:#075985;">31°C</div>
+            </div>
+
+            <div class="grid-3" style="padding-top:1rem;border-top:1px solid #F1F5F9;font-size:0.875rem;color:#475569;">
+                <div>Northeast wind · 14 km/h</div>
+                <div>Humidity · 72%</div>
+                <div>Manila Bay High Tide · 11:42 AM</div>
+            </div>
+        </div>
+
+        <div class="bulletin-card stack-3">
+            <h2 style="font-family:inherit;font-size:1rem;font-weight:600;color:#0F172A;">5-Day Regional Summary</h2>
+            <div style="font-size:0.875rem;">
+                @for (var i = 0; i < forecast.Length; i++)
+                {
+                    var row = forecast[i];
+                    <div class="flex-between" style="padding:0.65rem 0;@(i > 0 ? "border-top:1px solid #F1F5F9;" : "")">
+                        <span style="font-weight:500;color:#1E293B;min-width:6.5rem;">@row.Day</span>
+                        <span style="color:#475569;flex:1;">@row.Cond</span>
+                        <span class="font-mono tabular-nums" style="color:#334155;">@row.Temp</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div style="text-align:right;">
+            <a asp-controller="Home" asp-action="Index" style="font-size:0.75rem;color:#94A3B8;text-decoration:underline;">
+                Return to previous portal
+            </a>
+        </div>
+    </main>
+</body>
+</html>

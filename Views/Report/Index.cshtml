@@ -1,0 +1,567 @@
+@model ReportWizardViewModel
+@{
+    var d = Model.Draft;
+    var step = d.Step;
+    var stepSubtitle = step switch
+    {
+        1 => "About the person & location",
+        2 => "Privacy & safe contact",
+        3 => "What happened",
+        _ => "Review & send",
+    };
+}
+
+<article class="paper-sheet paper-sheet--padded">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.Settings.FormatKicker("VAWC DESK")</p>
+            <h1 class="sheet-title">REPORT ABUSE · CONFIDENTIAL</h1>
+        </div>
+
+        <div class="flex-row-wrap font-mono" style="font-size:0.75rem;gap:0.5rem;">
+            <span class="tabular-nums">Step @step of 4 · @stepSubtitle</span>
+            <div class="step-blocks" aria-hidden="true">
+                @for (var n = 1; n <= 4; n++)
+                {
+                    <span class="step-block @(n <= step ? "is-filled" : "")"></span>
+                }
+            </div>
+        </div>
+    </header>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div role="alert" class="alert-banner alert-banner--err-solid" style="margin-top:1.25rem;font-weight:700;">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    @* =====================================================================
+       STEP 1 OF 4: REPORTER / VICTIM TYPE FIRST, THEN BARANGAY CHECK (RR-012 / AC-034)
+       ===================================================================== *@
+    @if (step == 1)
+    {
+        <form asp-controller="Report" asp-action="Step1" method="post" class="stack-3" style="padding-top:1.25rem;position:relative;" id="rw-step1-form">
+            @Html.AntiForgeryToken()
+
+            <!-- Hidden Honeypot -->
+            <div class="hidden" aria-hidden="true">
+                <label for="sagip-hp">Leave empty</label>
+                <input id="sagip-hp" name="honeypot" type="text" tabindex="-1" autocomplete="off" value="@d.Honeypot" />
+            </div>
+
+            <p class="font-hand" style="color:var(--color-pen);font-size:1.25rem;">
+                you can skip optional items — take your time.
+            </p>
+
+            <!-- 1. Who did it happen to? -->
+            <section class="stack-2 snap-section pace-stage" data-reveal>
+                <h2 class="section-heading">Who did it happen to?</h2>
+                <input type="hidden" id="rw-third-party" name="isThirdParty" value="@(d.IsThirdParty ? "true" : "false")" />
+                <div class="choice-list choice-list--soft">
+                    <button type="button" class="choice-row" data-radio-group="isThirdParty" data-radio-val="false">
+                        <span class="choice-row__left">
+                            @await Html.PartialAsync("_PaperCheckbox", (!d.IsThirdParty, false))
+                            <span class="choice-row__label" style="font-size:0.875rem;">Me</span>
+                        </span>
+                    </button>
+                    @if (Model.Settings.AllowThirdPartyReports)
+                    {
+                        <button type="button" class="choice-row" data-radio-group="isThirdParty" data-radio-val="true">
+                            <span class="choice-row__left">
+                                @await Html.PartialAsync("_PaperCheckbox", (d.IsThirdParty, false))
+                                <span class="choice-row__label" style="font-size:0.875rem;">Someone else</span>
+                            </span>
+                            <span class="choice-row__hint">· third-party report</span>
+                        </button>
+                    }
+                </div>
+
+                @if (Model.Settings.AllowThirdPartyReports)
+                {
+                    <div id="rw-rel-wrap" class="@(d.IsThirdParty ? "" : "hidden")" style="padding-top:0.5rem;">
+                        <label for="rel-victim" class="field-label">YOUR RELATIONSHIP TO THE PERSON *</label>
+                        <select id="rel-victim" name="relationshipToVictim" class="select-line" style="max-width:24rem;">
+                            <option value="">Select relationship...</option>
+                            @foreach (var rel in new[] { "Friend or neighbor", "Family member", "Barangay health worker", "Teacher or school staff", "Coworker", "Other trusted person" })
+                            {
+                                <option value="@rel" selected="@(d.RelationshipToVictim == rel)">@rel</option>
+                            }
+                        </select>
+                    </div>
+                }
+            </section>
+
+            <!-- 2. Victim Type (RR-001) -->
+            <section class="stack-2 snap-section pace-stage pace-divider" data-reveal>
+                <h2 class="section-heading">The person it happened to is...</h2>
+                <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);padding-bottom:0.25rem;">
+                    This decides which law and office applies.
+                </p>
+
+                <input type="hidden" id="rw-victim-type" name="victimType" value="@d.VictimType" />
+                <div class="choice-list choice-list--soft">
+                    @foreach (var opt in new (string Val, string Label, string Hint)[]
+                    {
+                        ("Woman", "A woman", "RA 9262"),
+                        ("Child", "A child, under 18", "RA 9262 · RA 7610"),
+                        ("Other", "Someone else", "→ referral"),
+                    })
+                    {
+                        <button type="button" class="choice-row" data-radio-group="victimType" data-radio-val="@opt.Val">
+                            <span class="choice-row__left">
+                                @await Html.PartialAsync("_PaperCheckbox", (d.VictimType == opt.Val, false))
+                                <span class="choice-row__label" style="font-size:0.875rem;">@opt.Label</span>
+                            </span>
+                            <span class="choice-row__hint">@opt.Hint</span>
+                        </button>
+                    }
+                </div>
+
+                <div id="rw-child-box" class="box-dashed stack-3 @(d.VictimType == "Child" ? "" : "hidden")" style="margin-top:0.75rem;">
+                    <p class="font-mono" style="font-size:0.75rem;font-weight:700;">
+                        Is the child’s mother or female guardian also experiencing abuse? *
+                    </p>
+                    <input type="hidden" id="rw-child-mother" name="childMotherAbused" value="@d.ChildMotherAbused" />
+                    <div class="filter-pills">
+                        @foreach (var opt in new (string Val, string Label)[]
+                        {
+                            ("yes", "Yes (RA 9262)"),
+                            ("no", "No (Non-RA 9262)"),
+                            ("unsure", "Not sure"),
+                        })
+                        {
+                            <button type="button"
+                                    data-child-mother-val="@opt.Val"
+                                    class="filter-pill @(d.ChildMotherAbused == opt.Val ? "is-active" : "")">
+                                @opt.Label
+                            </button>
+                        }
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Barangay Confirmation immediately after Victim Type (RR-007 & RR-012) -->
+            <section class="stack-2 snap-section pace-stage pace-divider" data-reveal>
+                <h2 class="section-heading">
+                    Did this happen in, or involve a resident of, @(Model.Settings.HasBarangayName ? Model.Settings.BarangayName : "this barangay")?
+                </h2>
+                <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);padding-bottom:0.35rem;">
+                    If not, we will show you support contacts and emergency numbers that can help.
+                </p>
+
+                <input type="hidden" id="rw-within-barangay" name="withinBarangay" value="@d.WithinBarangay" />
+                <div class="choice-list choice-list--soft">
+                    @foreach (var opt in new (string Val, string Label, string Hint)[]
+                    {
+                        ("yes", "Yes, within this barangay (or involves a resident)", ""),
+                        ("no", "No, somewhere else", "→ show support contacts"),
+                        ("unsure", "Not sure", ""),
+                    })
+                    {
+                        <button type="button" class="choice-row" data-radio-group="withinBarangay" data-radio-val="@opt.Val">
+                            <span class="choice-row__left">
+                                @await Html.PartialAsync("_PaperCheckbox", (d.WithinBarangay == opt.Val, false))
+                                <span class="choice-row__label" style="font-size:0.875rem;">@opt.Label</span>
+                            </span>
+                            @if (!string.IsNullOrEmpty(opt.Hint))
+                            {
+                                <span class="choice-row__hint">@opt.Hint</span>
+                            }
+                        </button>
+                    }
+                </div>
+
+                <div id="rw-outside-notice" class="alert-banner alert-banner--err-solid stack-2 @(d.WithinBarangay == "yes" ? "hidden" : "")" style="margin-top:0.75rem;">
+                    <p style="font-weight:700;">@(Model.Settings.HasBarangayName ? $"SAGIP currently serves {Model.Settings.BarangayName} only." : "SAGIP currently serves one barangay only.")</p>
+                    <p style="color:var(--color-ink);">You can still call <strong>911</strong> or reach these nearby offices directly:</p>
+                    <ul style="padding-left:1rem;color:var(--color-ink);" class="stack-2">
+                        @foreach (var sc in Model.ReferralContacts)
+                        {
+                            <li><strong>@sc.OfficeNameEn:</strong> @sc.Phone (@sc.HoursEn)</li>
+                        }
+                    </ul>
+                    <p>
+                        <a asp-controller="Home" asp-action="Contacts" class="link-underline link-underline--ink" style="font-weight:700;">Open Support Contacts →</a>
+                    </p>
+                </div>
+            </section>
+
+            <footer class="flex-between" style="padding-top:1.25rem;border-top:1.5px solid var(--color-ink);">
+                <a asp-controller="Home" asp-action="Index" class="link-underline">← Back to Home</a>
+                <div class="flex-row-wrap" style="gap:1.15rem;">
+                    <button type="submit" name="navAction" value="skip" class="link-underline">Skip this step</button>
+                    <button type="submit" name="navAction" value="next" class="btn-ink">NEXT STEP →</button>
+                </div>
+            </footer>
+        </form>
+    }
+
+    @* =====================================================================
+       STEP 2 OF 4: PRIVACY & SAFE CONTACT
+       ===================================================================== *@
+    @if (step == 2)
+    {
+        var isId = d.ReportType == "Identified";
+        <form asp-controller="Report" asp-action="Step2" method="post" class="stack-6" style="padding-top:1.5rem;" id="rw-step2-form">
+            @Html.AntiForgeryToken()
+
+            <div class="snap-section pace-stage pace-stage--medium stack-5" data-reveal>
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;">
+                    <div class="min-w-0 stack-2">
+                        <h2 class="section-heading">How may the desk reach you?</h2>
+                        <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">
+                            You can change this before you send, and withdraw it later under RA 10173.
+                        </p>
+                    </div>
+                    <div class="hidden sm-flex">
+                        @await Html.PartialAsync("_CircularStamp", new CircularStampModel(null, "ANONYMOUS", ["HINDI KAILANGAN", "NG PANGALAN"]))
+                    </div>
+                </div>
+
+                <input type="hidden" id="rw-report-type" name="reportType" value="@d.ReportType" />
+                <div class="choice-list choice-list--soft">
+                    <button type="button" class="choice-row" data-radio-group="reportType" data-radio-val="Anonymous">
+                        <span class="choice-row__left">
+                            @await Html.PartialAsync("_PaperCheckbox", (!isId, false))
+                            <span class="choice-row__label" style="font-size:0.875rem;">Do not contact me. Stay anonymous.</span>
+                        </span>
+                        <span class="choice-row__hint">code only</span>
+                    </button>
+                    <button type="button" class="choice-row" data-radio-group="reportType" data-radio-val="Identified">
+                        <span class="choice-row__left">
+                            @await Html.PartialAsync("_PaperCheckbox", (isId, false))
+                            <span class="choice-row__label" style="font-size:0.875rem;">You may contact me, safely</span>
+                        </span>
+                        <span class="choice-row__hint">fill in below</span>
+                    </button>
+                </div>
+
+                <div id="rw-anon-box" class="box-dashed stack-3 font-mono @(isId ? "hidden" : "")" style="font-size:0.75rem;color:var(--color-ink-mid);line-height:1.6;">
+                    <p>
+                        No name or contact details will be collected. Direct follow-up and Barangay Protection Orders require an identified report, and Private Incident Log entries cannot be attached anonymously.
+                    </p>
+                    <label data-paper-check-toggle="rw-anon-understood" style="display:flex;align-items:center;gap:0.75rem;color:var(--color-ink);font-weight:700;cursor:pointer;">
+                        <input id="rw-anon-understood" type="checkbox" name="anonUnderstood" value="true" checked="@d.AnonUnderstood" class="sr-only" />
+                        @await Html.PartialAsync("_PaperCheckbox", (d.AnonUnderstood, false))
+                        <span>I understand what staying anonymous means.</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Dashed Contact Box (always visible, dimmed when Anonymous) -->
+            <div id="rw-contact-box" class="snap-section stack-5" data-reveal style="border:1px dashed @(isId ? "var(--color-ink)" : "var(--color-rule-soft)");background:var(--color-paper);padding:1.25rem;opacity:@(isId ? "1" : "0.55");transition:opacity 0.15s ease;">
+                <div class="flex-between">
+                    <p class="kicker">ONLY IF YOU CHOSE &ldquo;YOU MAY CONTACT ME&rdquo;</p>
+                    <input type="hidden" id="rw-contact-type" name="contactType" value="@d.ContactType" />
+                    <div id="rw-contact-method-toggle" class="@(isId ? "" : "hidden")" style="display:inline-flex;border:1px solid var(--color-ink);font-family:var(--font-mono);font-size:11px;">
+                        <button type="button" data-contact-method="Phone" style="padding:0.25rem 0.75rem;border:0;font-weight:700;cursor:pointer;@(d.ContactType == "Phone" ? "background:var(--color-ink);color:var(--color-paper);" : "background:transparent;color:var(--color-ink);")">Phone</button>
+                        <button type="button" data-contact-method="Email" style="padding:0.25rem 0.75rem;border:0;font-weight:700;cursor:pointer;@(d.ContactType == "Email" ? "background:var(--color-ink);color:var(--color-paper);" : "background:transparent;color:var(--color-ink);")">Email</button>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="gap:1.25rem 2rem;">
+                    <div>
+                        <label for="rep-name" class="field-label">NAME OR NICKNAME</label>
+                        <input id="rep-name" name="reporterName" type="text" value="@d.ReporterName" disabled="@(!isId)" placeholder="optional or full name" class="input-line input-line--soft" />
+                    </div>
+                    <div>
+                        <label id="rep-contact-label" for="rep-contact" class="field-label">SAFE @(d.ContactType == "Email" ? "EMAIL" : "NUMBER")</label>
+                        <input id="rep-contact" name="contactValue" type="@(d.ContactType == "Email" ? "email" : "tel")" value="@d.ContactValue" disabled="@(!isId)" placeholder="@(d.ContactType == "Email" ? "one that the other person cannot see" : "09XX XXX XXXX (private phone)")" class="input-line input-line--soft" />
+                    </div>
+                    <div>
+                        <label for="rep-safetime" class="field-label">SAFE TIME TO CALL</label>
+                        <input id="rep-safetime" name="safeContactTime" type="text" value="@d.SafeContactTime" disabled="@(!isId)" placeholder="e.g. weekdays after 6 PM" class="input-line input-line--soft" />
+                    </div>
+                    <div>
+                        <label for="rep-cover" class="field-label">IF SOMEONE ELSE ANSWERS, SAY</label>
+                        <input id="rep-cover" name="coverPhrase" type="text" value="@d.CoverPhrase" disabled="@(!isId)" placeholder='e.g. "a survey about the barangay"' class="input-line input-line--soft" />
+                    </div>
+                </div>
+
+                <div id="rw-consent-wrap" class="stack-3 @(isId ? "" : "hidden")" style="padding-top:0.75rem;border-top:1px solid #DCD4C3;">
+                    <label data-paper-check-toggle="rw-contact-consent" style="display:flex;align-items:flex-start;gap:0.75rem;font-family:var(--font-mono);font-size:0.75rem;line-height:1.55;cursor:pointer;">
+                        <input id="rw-contact-consent" type="checkbox" name="contactConsent" value="true" checked="@d.ContactConsent" class="sr-only" />
+                        @await Html.PartialAsync("_PaperCheckbox", (d.ContactConsent, false))
+                        <span>I give permission for the VAWC desk to contact me safely. I can withdraw this consent anytime using my reference code (RA 10173).</span>
+                    </label>
+
+                    @if (d.IsThirdParty)
+                    {
+                        <div class="stack-3" style="padding-top:0.5rem;">
+                            <label data-paper-check-toggle="rw-victim-consent" style="display:flex;align-items:flex-start;gap:0.75rem;font-family:var(--font-mono);font-size:0.75rem;color:var(--color-ink-mid);cursor:pointer;">
+                                <input id="rw-victim-consent" type="checkbox" name="victimContactConsent" value="true" checked="@d.VictimContactConsent" class="sr-only" />
+                                @await Html.PartialAsync("_PaperCheckbox", (d.VictimContactConsent, false))
+                                <span>Optional: The victim also agreed to be contacted separately by the VAWC desk.</span>
+                            </label>
+
+                            <div id="rw-victim-fields" class="grid-2 @(d.VictimContactConsent ? "" : "hidden")" style="gap:0.85rem;">
+                                <input type="text" name="victimName" value="@d.VictimName" placeholder="Victim name" class="input-line input-line--soft" style="font-size:0.75rem;" />
+                                <div style="display:flex;gap:0.5rem;min-width:0;">
+                                    <select name="victimContactType" class="select-line" style="width:auto;font-size:0.75rem;">
+                                        <option value="Phone" selected="@(d.VictimContactType == "Phone")">Phone</option>
+                                        <option value="Email" selected="@(d.VictimContactType == "Email")">Email</option>
+                                    </select>
+                                    <input type="text" name="victimContactValue" value="@d.VictimContactValue" placeholder="Contact number / email" class="input-line input-line--soft" style="flex:1;font-size:0.75rem;" />
+                                </div>
+                                <input type="text" name="victimSafeContactTime" value="@d.VictimSafeContactTime" placeholder="Victim safe time to call" class="input-line input-line--soft" style="grid-column:1 / -1;font-size:0.75rem;" />
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <footer class="flex-between" style="padding-top:1.25rem;border-top:1.5px solid var(--color-ink);">
+                <button type="submit" name="navAction" value="prev" class="link-underline link-underline--ink">← Previous step</button>
+                <div class="flex-row-wrap" style="gap:1.15rem;">
+                    <button type="submit" name="navAction" value="skip" class="link-underline">Skip (stay anonymous)</button>
+                    <button type="submit" name="navAction" value="next" class="btn-ink">NEXT STEP →</button>
+                </div>
+            </footer>
+        </form>
+    }
+
+    @* =====================================================================
+       STEP 3 OF 4: WHAT HAPPENED + OPTIONAL LOG ATTACHMENT
+       ===================================================================== *@
+    @if (step == 3)
+    {
+        <form asp-controller="Report" asp-action="Step3" method="post" class="stack-6" style="padding-top:1.5rem;" id="rw-step3-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="rw-attached-json" name="attachedLogEntriesJson" value="@(d.AttachedLogEntriesJson ?? "[]")" />
+            <input type="hidden" id="rw-log-consent-input" name="logAttachmentConsent" value="@(d.LogAttachmentConsent ? "true" : "false")" />
+
+            <section class="stack-2 snap-section pace-stage" data-reveal>
+                <h2 class="section-heading">In your own words, what happened?</h2>
+                <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">
+                    Share only what you are comfortable with. There is no wrong way to say it.
+                </p>
+
+                <div style="padding-top:0.25rem;">
+                    <textarea id="rw-incident-desc" name="incidentDescription" rows="7" placeholder="Write what happened in your own words..." class="ruled-notebook notebook-textarea">@d.IncidentDescription</textarea>
+                    <div class="flex-between font-mono" style="padding-top:0.35rem;font-size:11px;color:var(--color-ink-muted);">
+                        <span>Draft kept only in this browser session</span>
+                        <span id="rw-word-count" class="tabular-nums">0 words</span>
+                    </div>
+                </div>
+            </section>
+
+            <div class="snap-section pace-stage pace-stage--medium pace-divider stack-6" data-reveal>
+                <div class="grid-3" style="gap:1.25rem;">
+                    <div>
+                        <label for="inc-when" class="field-label">WHEN IT HAPPENED (ROUGHLY)</label>
+                        <input id="inc-when" name="incidentDate" type="text" value="@d.IncidentDate" placeholder="e.g. last night / it keeps happening" class="input-line input-line--soft input-line--hand" />
+                    </div>
+                    <div>
+                        <label for="inc-where" class="field-label">WHERE (PUROK / LANDMARK)</label>
+                        <input id="inc-where" name="incidentLocation" type="text" value="@d.IncidentLocation" placeholder="optional" class="input-line input-line--soft" />
+                    </div>
+                    <div>
+                        <label for="inc-who" class="field-label">WHO DID IT (OPTIONAL)</label>
+                        <input id="inc-who" name="offenderRelationship" type="text" value="@d.OffenderRelationship" placeholder="e.g. partner, relative" class="input-line input-line--soft" />
+                    </div>
+                </div>
+
+                <section class="stack-2" style="padding-top:0.75rem;">
+                    <h2 class="section-heading">Are there children in the household?</h2>
+                    <input type="hidden" id="rw-children" name="childrenInvolved" value="@d.ChildrenInvolved" />
+                    <div class="choice-list choice-list--soft">
+                        @foreach (var opt in new (string Val, string Label)[]
+                        {
+                            ("Yes", "Yes"),
+                            ("No", "No"),
+                            ("Skip", "I would rather not say"),
+                        })
+                        {
+                            <button type="button" class="choice-row" data-radio-group="childrenInvolved" data-radio-val="@opt.Val">
+                                <span class="choice-row__left">
+                                    @await Html.PartialAsync("_PaperCheckbox", (d.ChildrenInvolved == opt.Val, false))
+                                    <span class="choice-row__label" style="font-size:0.875rem;">@opt.Label</span>
+                                </span>
+                            </button>
+                        }
+                    </div>
+                </section>
+            </div>
+
+            <!-- Optional Attach Private Incident Log Entries Drawer (Identified only per IL-004) -->
+            <div id="rw-attach-drawer" data-report-type="@d.ReportType" class="box-dashed stack-3 font-mono hidden" style="border-color:var(--color-ink);font-size:0.75rem;">
+                <div class="flex-between">
+                    <p style="font-weight:700;text-transform:uppercase;">Attach Private Incident Log entries</p>
+                    <button type="button" id="rw-close-attach" class="link-underline link-underline--ink">Close</button>
+                </div>
+                <div id="rw-attach-content"></div>
+            </div>
+
+            <footer class="flex-between" style="padding-top:1.25rem;border-top:1.5px solid var(--color-ink);">
+                <button type="submit" name="navAction" value="prev" class="link-underline link-underline--ink">← Previous step</button>
+                <div class="flex-row-wrap" style="gap:1.15rem;">
+                    @if (d.ReportType == "Identified")
+                    {
+                        <button type="button" id="rw-toggle-attach" class="link-underline link-underline--ink">
+                            Attach incident log entries<span id="rw-attach-count"></span>
+                        </button>
+                    }
+                    <button type="submit" name="navAction" value="next" class="btn-ink">REVIEW REPORT →</button>
+                </div>
+            </footer>
+        </form>
+    }
+
+    @* =====================================================================
+       STEP 4 OF 4: REVIEW & SEND
+       ===================================================================== *@
+    @if (step == 4)
+    {
+        var aboutText = $"{(d.VictimType == "Woman" ? "A woman" : d.VictimType == "Child" ? "A child, under 18" : "Someone else")} ({(d.IsThirdParty ? $"third-party · {(string.IsNullOrEmpty(d.RelationshipToVictim) ? "concerned person" : d.RelationshipToVictim)}" : "me")})";
+        var contactText = d.ReportType == "Anonymous"
+            ? "Anonymous · no contact"
+            : $"{d.ReporterName} · {d.ContactType}: {d.ContactValue} (Safe time: {d.SafeContactTime}{(!string.IsNullOrWhiteSpace(d.CoverPhrase) ? $"; cover phrase: \"{d.CoverPhrase}\"" : "")})";
+
+        var reviewRows = new (string Label, string Value, int EditStep)[]
+        {
+            ("ABOUT", aboutText, 1),
+            ("WHERE", Model.Settings.HasBarangayName ? $"Within {Model.Settings.BarangayName}" : "Within this barangay", 1),
+            ("CONTACT", contactText, 2),
+            ("WHAT HAPPENED", $"“{d.IncidentDescription}”", 3),
+            ("WHEN", string.IsNullOrWhiteSpace(d.IncidentDate) ? "Not specified" : d.IncidentDate, 3),
+            ("CHILDREN AT HOME", d.ChildrenInvolved == "Skip" ? "Would rather not say" : d.ChildrenInvolved, 3),
+        };
+
+        <form asp-controller="Report" asp-action="Submit" method="post" class="stack-6" style="padding-top:1.5rem;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="honeypot" value="@d.Honeypot" />
+
+            <div class="stack-2">
+                <h2 class="section-heading">Please check your report before you send it.</h2>
+                <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">Nothing has been sent yet.</p>
+            </div>
+
+            <div style="border-top:1px solid var(--color-ink);" class="font-mono">
+                @foreach (var row in reviewRows)
+                {
+                    <div class="sm-col-row" style="padding:0.9rem 0;border-bottom:1px solid var(--color-rule);font-size:0.84rem;">
+                        <span class="sm-col-3 kicker" style="display:block;margin-bottom:0.2rem;">@row.Label</span>
+                        <span class="sm-col-8 break-words" style="display:block;font-weight:700;margin-bottom:0.25rem;">@row.Value</span>
+                        <div class="sm-col-1">
+                            <a asp-controller="Report" asp-action="Index" asp-route-step="@row.EditStep" class="link-underline">change</a>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="md-grid-12" style="padding-top:0.75rem;align-items:end;">
+                <p class="md-col-7 font-mono" style="font-size:0.75rem;line-height:1.65;">
+                    By sending, you ask the @Model.Settings.ReceivingOfficeName to review this report. Your information is protected under <strong>RA 10173</strong>, the Data Privacy Act.
+                </p>
+                <div class="md-col-5 stack-2">
+                    <p class="font-hand" style="font-size:1.55rem;color:var(--color-pen);border-bottom:1px solid var(--color-ink);padding:0 0 0.15rem 0.25rem;">
+                        – handa na ako
+                    </p>
+                    <p class="kicker">NO SIGNATURE NEEDED · &ldquo;I&apos;M READY&rdquo;</p>
+                </div>
+            </div>
+
+            <footer class="flex-between" style="padding-top:1.25rem;border-top:1.5px solid var(--color-ink);">
+                <a asp-controller="Report" asp-action="Index" asp-route-step="3" class="link-underline link-underline--ink">← Previous step</a>
+                <button type="submit" class="btn-ink" style="padding:0.8rem 1.75rem;">SEND TO THE DESK →</button>
+            </footer>
+        </form>
+    }
+</article>
+
+@section Scripts {
+<script>
+    (function () {
+        const checkSvg = '<svg viewBox="0 0 28 28" fill="none"><path d="M4 15.5 L11.5 22.5 L25 4.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+        function bindRadioGroup(groupName, hiddenId, onChange) {
+            const hidden = document.getElementById(hiddenId);
+            if (!hidden) return;
+            const btns = document.querySelectorAll(`[data-radio-group="${groupName}"]`);
+            btns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const val = btn.getAttribute('data-radio-val');
+                    hidden.value = val;
+                    btns.forEach((b) => {
+                        const box = b.querySelector('.paper-checkbox');
+                        if (box) box.innerHTML = b.getAttribute('data-radio-val') === val ? checkSvg : '';
+                    });
+                    if (onChange) onChange(val);
+                });
+            });
+        }
+
+        // Step 1 bindings
+        bindRadioGroup('withinBarangay', 'rw-within-barangay', (val) => {
+            document.getElementById('rw-outside-notice')?.classList.toggle('hidden', val === 'yes');
+        });
+        bindRadioGroup('isThirdParty', 'rw-third-party', (val) => {
+            document.getElementById('rw-rel-wrap')?.classList.toggle('hidden', val !== 'true');
+        });
+        bindRadioGroup('victimType', 'rw-victim-type', (val) => {
+            document.getElementById('rw-child-box')?.classList.toggle('hidden', val !== 'Child');
+            if (val !== 'Child') {
+                const cm = document.getElementById('rw-child-mother');
+                if (cm) cm.value = '';
+            }
+        });
+        document.querySelectorAll('[data-child-mother-val]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const val = btn.getAttribute('data-child-mother-val');
+                const hidden = document.getElementById('rw-child-mother');
+                if (hidden) hidden.value = val;
+                document.querySelectorAll('[data-child-mother-val]').forEach((b) =>
+                    b.classList.toggle('is-active', b === btn)
+                );
+            });
+        });
+
+        // Step 2 bindings
+        bindRadioGroup('reportType', 'rw-report-type', (val) => {
+            const isId = val === 'Identified';
+            document.getElementById('rw-anon-box')?.classList.toggle('hidden', isId);
+            document.getElementById('rw-contact-method-toggle')?.classList.toggle('hidden', !isId);
+            document.getElementById('rw-consent-wrap')?.classList.toggle('hidden', !isId);
+            const box = document.getElementById('rw-contact-box');
+            if (box) {
+                box.style.opacity = isId ? '1' : '0.55';
+                box.style.borderColor = isId ? 'var(--color-ink)' : 'var(--color-rule-soft)';
+                box.querySelectorAll('#rep-name, #rep-contact, #rep-safetime, #rep-cover').forEach((inp) => {
+                    inp.disabled = !isId;
+                });
+            }
+        });
+
+        document.querySelectorAll('[data-contact-method]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const method = btn.getAttribute('data-contact-method');
+                const hidden = document.getElementById('rw-contact-type');
+                if (hidden) hidden.value = method;
+                document.querySelectorAll('[data-contact-method]').forEach((b) => {
+                    const active = b === btn;
+                    b.style.background = active ? 'var(--color-ink)' : 'transparent';
+                    b.style.color = active ? 'var(--color-paper)' : 'var(--color-ink)';
+                });
+                const lbl = document.getElementById('rep-contact-label');
+                const inp = document.getElementById('rep-contact');
+                if (lbl) lbl.textContent = method === 'Email' ? 'SAFE EMAIL' : 'SAFE NUMBER';
+                if (inp) {
+                    inp.type = method === 'Email' ? 'email' : 'tel';
+                    inp.placeholder = method === 'Email'
+                        ? 'one that the other person cannot see'
+                        : '09XX XXX XXXX (private phone)';
+                }
+            });
+        });
+
+        const vicCb = document.getElementById('rw-victim-consent');
+        vicCb?.addEventListener('change', () => {
+            document.getElementById('rw-victim-fields')?.classList.toggle('hidden', !vicCb.checked);
+        });
+
+        // Step 3 bindings
+        bindRadioGroup('childrenInvolved', 'rw-children');
+    })();
+</script>
+}

@@ -1,0 +1,198 @@
+@{
+    var lang = ViewData["Language"] as string ?? SagipConstants.LanguageEn;
+    var activePage = ViewData["ActivePage"] as string ?? "home";
+    var settings = ViewData["Settings"] as SystemSettings ?? new SystemSettings();
+    var isFil = lang == SagipConstants.LanguageFil;
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var showEmergencyStrip = activePage is "home" or "contacts" or "report";
+    var navItems = new (string Id, string Label, string Controller, string Action)[]
+    {
+        ("home", isFil ? "Tahanan" : "Home", "Home", "Index"),
+        ("rights", isFil ? "Karapatan" : "Rights", "Home", "Rights"),
+        ("contacts", isFil ? "Mga Tulong" : "Contacts", "Home", "Contacts"),
+        ("notebook", isFil ? "Talaan" : "Incident Log", "Home", "Notebook"),
+        ("status", isFil ? "Estado" : "Status", "Status", "Index"),
+    };
+}
+<!DOCTYPE html>
+<html lang="@lang" class="has-scroll-snap">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SAGIP — Safe, Anonymous Guide for Incident Protection</title>
+    <meta name="description" content="Reach your barangay VAWC desk safely and privately. Submit anonymous or identified reports, keep an encrypted device log, and learn your rights under RA 9262." />
+    <link rel="stylesheet" href="~/css/sagip.css" asp-append-version="true" />
+</head>
+<body data-public-page="true">
+    <div class="sagip-shell">
+        <div class="sagip-container">
+            <header class="topbar">
+                <a asp-controller="Home" asp-action="Index" class="manila-tab" style="gap:0.5rem;">
+                    <strong>SAGIP</strong>
+                    <span style="opacity:0.8;">Barangay VAWC Desk</span>
+                </a>
+
+                <nav aria-label="Primary navigation" class="topbar-nav-desktop">
+                    @foreach (var item in navItems)
+                    {
+                        <a asp-controller="@item.Controller"
+                           asp-action="@item.Action"
+                           class="topbar-nav-link @(activePage == item.Id ? "is-active" : "")">
+                            @item.Label
+                        </a>
+                    }
+                </nav>
+
+                <div class="topbar-right">
+                    <div class="lang-switch" role="group" aria-label="Language">
+                        <form asp-controller="Home" asp-action="SetLanguage" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="lang" value="en" />
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="lang-btn @(!isFil ? "is-active" : "")">EN</button>
+                        </form>
+                        <span aria-hidden="true" style="opacity:0.5;">/</span>
+                        <form asp-controller="Home" asp-action="SetLanguage" method="post" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="lang" value="fil" />
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="lang-btn @(isFil ? "is-active" : "")">FIL</button>
+                        </form>
+                    </div>
+
+                    <button type="button" data-quick-exit-trigger class="btn-quick-exit-desktop">
+                        @(isFil ? "LABAS AGAD · ESC" : "QUICK EXIT · ESC")
+                    </button>
+                </div>
+            </header>
+
+            <!-- Responsive Mobile/Tablet Navigation Strip -->
+            <nav aria-label="Mobile navigation" class="topbar-nav-mobile">
+                @foreach (var item in navItems)
+                {
+                    <a asp-controller="@item.Controller"
+                       asp-action="@item.Action"
+                       class="@(activePage == item.Id ? "is-active" : "")">
+                        @item.Label
+                    </a>
+                }
+            </nav>
+
+            <!-- IR-003 "Not an emergency service" Notice on Home, Support Contacts, and Report pages -->
+            @if (showEmergencyStrip)
+            {
+                <div id="sagip-emergency-strip" class="emergency-notice-strip" role="note">
+                    <span class="min-w-0" style="flex:1 1 220px;">
+                        <strong style="color:var(--color-stamp);">@(isFil ? "Nasa panganib?" : "In immediate danger?")</strong>
+                        @(isFil
+                            ? $"Tumawag sa 911 o {settings.DeskContact}. Hindi pang-emerhensya ang SAGIP."
+                            : $"Call 911 or {settings.DeskContact}. SAGIP is not an emergency service.")
+                    </span>
+                    <div style="display:inline-flex;align-items:center;gap:0.75rem;flex-shrink:0;">
+                        <a asp-controller="Home" asp-action="Urgent" class="link-underline link-underline--danger" style="font-weight:700;white-space:nowrap;">
+                            @(isFil ? "Mga numero →" : "Emergency numbers →")
+                        </a>
+                        <button type="button" id="sagip-close-emergency-strip" aria-label="@(isFil ? "Isara ang paalala" : "Close emergency notice")" style="background:none;border:0;padding:0.1rem 0.25rem;font-family:var(--font-mono);font-size:0.85rem;font-weight:700;color:var(--color-stamp);cursor:pointer;line-height:1;">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            }
+
+            <main class="sagip-main">
+                @RenderBody()
+            </main>
+
+            <footer class="sagip-footer">
+                <p>SAGIP · Safe, Anonymous Guide for Incident Protection · RA 9262 · RA 10173</p>
+                <div class="sagip-footer-links">
+                    <a asp-controller="Home" asp-action="Privacy">@(isFil ? "Abiso sa Privacy" : "Privacy Notice")</a>
+                    <span aria-hidden="true">·</span>
+                    <a asp-controller="Home" asp-action="Accessibility">Accessibility</a>
+                    <span aria-hidden="true">·</span>
+                    <a asp-controller="StaffAuth" asp-action="Index" style="font-weight:700;">@(isFil ? "Pag-sign in ng kawani" : "Staff sign-in")</a>
+                </div>
+            </footer>
+        </div>
+
+        <!-- Mobile Sticky Quick Exit Bar -->
+        <div class="mobile-quick-exit-bar">
+            <button type="button" data-quick-exit-trigger class="mobile-quick-exit-btn">
+                @(isFil ? "MABILISANG LABAS" : "QUICK EXIT")
+            </button>
+        </div>
+
+        <!-- Hidden Quick Exit POST Form -->
+        <form id="sagip-quick-exit-form" asp-controller="Home" asp-action="QuickExit" method="post" class="hidden">
+            @Html.AntiForgeryToken()
+        </form>
+
+        <!-- First-Visit Safety Reminder Pop-Up Modal (AD-003 / AC-023 — browser-only flag) -->
+        <div id="sagip-safety-tip" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="safety-tip-heading" style="z-index:55;">
+            <div class="modal-card stack-5" style="max-width:30rem;">
+                <div class="flex-between" style="align-items:flex-start;border-bottom:1.5px solid var(--color-ink);padding-bottom:0.75rem;">
+                    <div>
+                        <p class="kicker" style="color:var(--color-stamp);font-weight:700;">
+                            @(isFil ? "PAALALA SA KALIGTASAN" : "SAFETY REMINDER")
+                        </p>
+                        <h2 id="safety-tip-heading" class="section-heading" style="margin-top:0.2rem;">
+                            @(isFil ? "Maikling paalala para sa iyong kaligtasan" : "A quick safety reminder")
+                        </h2>
+                    </div>
+                    <button type="button" data-dismiss-safety-tip aria-label="Close reminder" style="background:none;border:0;font-weight:700;font-size:0.95rem;color:var(--color-ink-muted);cursor:pointer;">✕</button>
+                </div>
+
+                <div class="stack-3" style="color:var(--color-ink);line-height:1.6;">
+                    <p>
+                        @(isFil
+                            ? "Ang Mabilisang Labas (ESC) ay agad na aalis sa site na ito, ngunit hindi nito nabubura ang history ng iyong browser."
+                            : "Quick Exit (ESC) leaves this site right away, but it does not erase your browser history.")
+                    </p>
+                    <p class="box-dashed" style="font-size:11px;color:var(--color-ink-mid);">
+                        @(isFil
+                            ? "Kung may sumusuri ng iyong device, gumamit ng private window—tandaan na mawawala ang mga tala sa Pribadong Talaan kapag isinara ang private window."
+                            : "If someone checks your device, consider using a private window—note that Private Incident Log entries are removed when a private window closes.")
+                    </p>
+                </div>
+
+                <div class="flex-between" style="padding-top:0.25rem;">
+                    <button type="button" data-quick-exit-trigger class="btn-danger-outline" style="padding:0.5rem 0.9rem;">
+                        @(isFil ? "MABILISANG LABAS · ESC" : "QUICK EXIT · ESC")
+                    </button>
+                    <button type="button" id="sagip-dismiss-safety-tip" data-dismiss-safety-tip class="btn-ink" style="padding:0.55rem 1.2rem;">
+                        @(isFil ? "NAUNAWAAN KO" : "I UNDERSTAND")
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Exit Prompt Modal (when local encrypted log exists) -->
+        <div id="sagip-quick-exit-modal" class="modal-backdrop modal-backdrop--white hidden" role="dialog" aria-modal="true" aria-labelledby="quick-exit-heading">
+            <div class="modal-card stack-5">
+                <div class="stack-2">
+                    <p class="kicker" style="color:var(--color-stamp);font-weight:700;">QUICK EXIT · ESC</p>
+                    <h2 id="quick-exit-heading" class="section-heading">Leaving safely</h2>
+                    <p style="color:var(--color-ink-mid);line-height:1.6;">
+                        Your session and unsaved form entries have been cleared. You also have an encrypted Private Incident Log saved on this browser. Would you like to keep it or delete it?
+                    </p>
+                </div>
+                <div class="stack-2" style="display:flex;flex-direction:column;">
+                    <button type="button" id="qe-keep-exit" class="btn-ink" style="width:100%;">
+                        Keep incident log &amp; open neutral page
+                    </button>
+                    <button type="button" id="qe-wipe-exit" class="btn-danger" style="width:100%;">
+                        Also delete my incident log &amp; exit
+                    </button>
+                    <button type="button" id="qe-cancel" class="btn-outline" style="width:100%;">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/js/crypto-notebook.js" asp-append-version="true"></script>
+    <script src="~/js/sagip.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

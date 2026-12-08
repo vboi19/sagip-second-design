@@ -1,0 +1,53 @@
+@{
+    var settings = ViewData["Settings"] as SystemSettings ?? new SystemSettings();
+    var currentUser = ViewData["CurrentUser"] as StaffUser;
+    var workspaceTitle = ViewData["StaffWorkspaceTitle"] as string ?? "SAGIP · Desk logbook";
+    var roleLabel = currentUser?.Role == SagipConstants.RoleAdministrator ? "Administrator" : "Desk Officer";
+    var homeController = currentUser?.Role == SagipConstants.RoleAdministrator ? "Admin" : "Desk";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@workspaceTitle — SAGIP</title>
+    <link rel="stylesheet" href="~/css/sagip.css" asp-append-version="true" />
+</head>
+<body data-staff-timeout-minutes="@settings.SessionTimeoutMinutes">
+    <div class="sagip-shell sagip-shell--staff">
+        <div class="sagip-container sagip-container--staff">
+            <header class="staff-header">
+                <a asp-controller="@homeController" asp-action="Index" class="manila-tab" style="gap:0.5rem;">
+                    <strong>SAGIP</strong>
+                    <span style="opacity:0.8;">@(currentUser?.Role == SagipConstants.RoleAdministrator ? "Admin logbook" : "Desk logbook")</span>
+                </a>
+
+                <div class="staff-header-actions">
+                    @if (currentUser != null)
+                    {
+                        <span><strong>@currentUser.FullName</strong> · @roleLabel</span>
+                    }
+
+                    <form id="sagip-timeout-form" asp-controller="StaffAuth" asp-action="SimulateTimeout" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="link-underline">Test timeout</button>
+                    </form>
+
+                    <form asp-controller="StaffAuth" asp-action="Logout" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="reason" value="@(currentUser?.Role == SagipConstants.RoleAdministrator ? "Admin logout" : "Manual logout")" />
+                        <button type="submit" class="btn-outline" style="padding:0.35rem 0.85rem;font-size:0.72rem;">SIGN OUT</button>
+                    </form>
+                </div>
+            </header>
+
+            <main class="sagip-main">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/js/sagip.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

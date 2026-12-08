@@ -1,0 +1,9 @@
+@model (bool Checked, bool Urgent)
+<span aria-hidden="true" class="paper-checkbox @(Model.Urgent ? "paper-checkbox--urgent" : "")">
+    @if (Model.Checked)
+    {
+        <svg viewBox="0 0 28 28" fill="none">
+            <path d="M4 15.5 L11.5 22.5 L25 4.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+    }
+</span>

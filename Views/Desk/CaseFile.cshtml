@@ -1,0 +1,609 @@
+@model CaseFileViewModel
+@{
+    Layout = "_StaffLayout";
+    var c = Model.Case;
+    var r = Model.Report;
+    var isConsentWithdrawn = Model.ContactConsent?.WithdrawnAt != null;
+    var defaultPathway = c.EligibilityPathway ?? (r.IsRA9262Pathway ? "RA 9262 related concern" : "Outside RA 9262 — guide & refer");
+    var todayIso = DateTime.Now.ToString("yyyy-MM-dd");
+}
+
+<article class="paper-sheet paper-sheet--padded stack-6">
+    <!-- Top-Right Circular Confidential Stamp (sm+) -->
+    <div class="hidden sm-flex" style="position:absolute;right:2rem;top:1.25rem;">
+        @await Html.PartialAsync("_CircularStamp", new CircularStampModel("RA 10173", "CONFIDENTIAL", ["VAWC DESK", "ONLY"]))
+    </div>
+
+    <!-- Case File Header -->
+    <header style="padding-bottom:1rem;border-bottom:1.5px solid var(--color-ink);" class="stack-2 casefile-header-pad">
+        <a asp-controller="Desk" asp-action="Index" class="link-underline">← Back to logbook</a>
+        <div class="flex-between" style="align-items:baseline;padding-right:0;">
+            <h1 class="sheet-title tabular-nums">CASE FILE · @c.CaseNumber</h1>
+            <p class="font-mono tabular-nums" style="font-size:0.75rem;color:var(--color-ink-muted);">
+                Ref. <strong style="color:var(--color-ink);">@r.ReferenceCode</strong> · @(r.IsRA9262Pathway ? "RA 9262 pathway" : "Non-RA 9262")
+            </p>
+        </div>
+    </header>
+
+    <!-- Control Strip: STATUS | OFFICER | URGENCY | FLAG CONFLICT -->
+    <div class="flex-between" style="align-items:flex-end;padding-bottom:1rem;border-bottom:1px solid var(--color-rule-soft);">
+        <div class="flex-row-wrap" style="align-items:flex-end;gap:0.85rem;flex:1 1 280px;">
+            <form asp-controller="Desk" asp-action="UpdateStatus" method="post" style="flex:1 1 160px;max-width:220px;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="caseId" value="@c.CaseId" />
+                <input type="hidden" name="folderTab" value="@Model.FolderTab" />
+                <label for="cf-status" class="field-label">STATUS</label>
+                <select id="cf-status" name="newStatus" onchange="this.form.submit()" class="input-box" style="border:1.5px solid var(--color-ink);background:var(--color-paper);font-weight:700;">
+                    @foreach (var st in SagipConstants.AllStatuses)
+                    {
+                        <option value="@st" selected="@(c.Status == st)">@st</option>
+                    }
+                </select>
+            </form>
+
+            <form asp-controller="Desk" asp-action="AssignOfficer" method="post" style="flex:1 1 160px;max-width:220px;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="caseId" value="@c.CaseId" />
+                <input type="hidden" name="folderTab" value="@Model.FolderTab" />
+                <label for="cf-officer" class="field-label">OFFICER</label>
+                <select id="cf-officer" name="officerId" onchange="this.form.submit()" class="input-box" style="border:1.5px solid var(--color-ink);background:var(--color-paper);font-weight:700;">
+                    <option value="">Unassigned</option>
+                    @foreach (var off in Model.ActiveOfficers)
+                    {
+                        <option value="@off.UserId" selected="@(c.AssignedOfficerId == off.UserId)">@off.FullName</option>
+                    }
+                </select>
+            </form>
+
+            <div style="padding-bottom:0.35rem;">
+                @await Html.PartialAsync("_UrgencyStamp", c.Urgency)
+            </div>
+        </div>
+
+        <form asp-controller="Desk" asp-action="FlagConflict" method="post" style="display:inline;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="caseId" value="@c.CaseId" />
+            <button type="submit" class="btn-danger-outline">FLAG CONFLICT</button>
+        </form>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.FeedbackText))
+    {
+        <div role="alert" class="alert-banner @(Model.FeedbackType == "ok" ? "alert-banner--ok" : "alert-banner--err")">
+            @Model.FeedbackText
+        </div>
+    }
+
+    <!-- Main 2-Column Case Spread (7 / 5 on lg+) -->
+    <div class="lg-grid-12" style="align-items:start;">
+        <!-- LEFT 7 COLS -->
+        <div class="lg-col-7 stack-6">
+            <!-- Paperclipped Attached Form S-2 Sheet -->
+            <section style="position:relative;background:#FFFFFF;border:1px solid var(--color-ink);padding:1.65rem 1.25rem 1.25rem;box-shadow:2px 3px 0 rgba(24,22,20,0.09);" class="stack-4">
+                <svg aria-hidden="true" viewBox="0 0 24 52" fill="none" class="paperclip-graphic">
+                    <path d="M7 14V40C7 44.4 10.6 48 15 48C19.4 48 23 44.4 23 40V10C23 5 19 1 14 1C9 1 5 5 5 10V36C5 38.8 7.2 41 10 41C12.8 41 15 38.8 15 36V13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                </svg>
+
+                <div class="flex-between">
+                    <p class="kicker" style="font-weight:700;">ATTACHED · SUBMITTED REPORT</p>
+                    <span class="font-mono tabular-nums" style="font-size:11px;color:var(--color-ink-muted);">
+                        @r.SubmittedAt.ToLocalTime().ToString("g")
+                    </span>
+                </div>
+
+                <p class="font-mono break-words" style="font-size:0.82rem;line-height:1.65;white-space:pre-wrap;">@r.IncidentDescription</p>
+
+                <dl class="grid-kpi-4 font-mono" style="padding-top:0.85rem;border-top:1px dashed var(--color-rule);font-size:11px;">
+                    <div>
+                        <dt style="font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-ink-muted);">WHEN</dt>
+                        <dd class="tabular-nums break-words" style="font-weight:700;margin-top:0.2rem;">@(r.IncidentDate ?? "Not stated")</dd>
+                    </div>
+                    <div>
+                        <dt style="font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-ink-muted);">WHERE</dt>
+                        <dd class="break-words" style="font-weight:700;margin-top:0.2rem;">@(r.IncidentLocation ?? "Not stated")</dd>
+                    </div>
+                    <div>
+                        <dt style="font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-ink-muted);">CHILDREN</dt>
+                        <dd style="font-weight:700;margin-top:0.2rem;">@(r.ChildrenInvolved ?? "Skipped")</dd>
+                    </div>
+                    <div>
+                        <dt style="font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-ink-muted);">SUBJECT</dt>
+                        <dd class="break-words" style="font-weight:700;margin-top:0.2rem;">
+                            @r.VictimType@(!string.IsNullOrEmpty(r.OffenderRelationship) ? $" · {r.OffenderRelationship}" : "")
+                        </dd>
+                    </div>
+                </dl>
+
+                @if (r.AttachedLogEntries.Count > 0)
+                {
+                    <div class="stack-2" style="padding-top:0.85rem;border-top:1px dashed var(--color-rule);">
+                        <p class="kicker" style="color:var(--color-pen);font-weight:700;">ATTACHED PRIVATE INCIDENT LOG ENTRIES (WITH CONSENT)</p>
+                        @foreach (var le in r.AttachedLogEntries)
+                        {
+                            <div style="background:var(--color-paper);border:1px solid var(--color-rule-soft);padding:0.75rem;" class="font-mono">
+                                <p class="tabular-nums" style="font-size:0.75rem;font-weight:700;">
+                                    @le.EntryDate@(!string.IsNullOrEmpty(le.Place) ? $" · {le.Place}" : "")
+                                </p>
+                                <p class="font-hand break-words" style="font-size:1.15rem;color:var(--color-pen);line-height:1.35;margin-top:0.2rem;">
+                                    @le.Description
+                                </p>
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+
+            <!-- Reporter / Safe Window / Consent Strip -->
+            <section class="box-solid">
+                @if (r.ReportType == "Anonymous")
+                {
+                    <div class="font-mono stack-2" style="font-size:0.75rem;">
+                        <p class="kicker" style="font-weight:700;">REPORTER · ANONYMOUS REPORT</p>
+                        <p style="color:var(--color-ink-mid);line-height:1.6;">
+                            No name or contact information was collected. Direct follow-up and Barangay Protection Orders are unavailable for anonymous reports.
+                        </p>
+                    </div>
+                }
+                else
+                {
+                    <div class="stack-3 font-mono" style="font-size:0.75rem;">
+                        <div class="grid-3">
+                            <div>
+                                <p style="font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-ink-muted);">REPORTER</p>
+                                <p class="break-words" style="font-weight:700;margin-top:0.2rem;">@r.ReporterName</p>
+                                <p class="break-words" style="font-size:11px;color:var(--color-ink-mid);">@r.ContactType: @r.ContactValue</p>
+                            </div>
+                            <div>
+                                <p style="font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-ink-muted);">SAFE WINDOW</p>
+                                <p class="break-words" style="font-weight:700;margin-top:0.2rem;line-height:1.4;">@(r.SafeContactTime ?? "Not specified")</p>
+                            </div>
+                            <div>
+                                <p style="font-size:9px;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-ink-muted);">CONSENT</p>
+                                @if (isConsentWithdrawn)
+                                {
+                                    <p style="font-weight:700;color:var(--color-stamp);margin-top:0.2rem;">
+                                        ✕ Withdrawn (@Model.ContactConsent!.WithdrawnAt!.Value.ToLocalTime().ToString("MMM dd"))
+                                    </p>
+                                }
+                                else
+                                {
+                                    <p style="font-weight:700;color:var(--color-green);margin-top:0.2rem;">✓ Active</p>
+                                }
+                                <p style="font-size:10px;color:var(--color-ink-muted);">
+                                    @(r.IsThirdParty ? $"3rd party ({r.RelationshipToVictim ?? "concerned"})" : "Self-report")
+                                </p>
+                            </div>
+                        </div>
+
+                        @if (isConsentWithdrawn)
+                        {
+                            <p class="alert-banner alert-banner--err" style="font-size:11px;padding:0.55rem 0.75rem;">
+                                Contact consent withdrawn under RA 10173. Do not contact this reporter.
+                            </p>
+                        }
+
+                        @if (Model.VictimConsent is { Granted: true, WithdrawnAt: null })
+                        {
+                            <div style="padding-top:0.6rem;border-top:1px dashed var(--color-rule-soft);font-size:11px;" class="break-words">
+                                <span style="font-weight:700;text-transform:uppercase;color:var(--color-ink-muted);">VICTIM CONTACT (SEPARATE CONSENT): </span>
+                                @r.VictimName · @r.VictimContactType: @r.VictimContactValue (@r.VictimSafeContactTime)
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+
+            <!-- Recorded Desk Entries Summary -->
+            @if (!string.IsNullOrEmpty(c.AssessmentOutcome) || !string.IsNullOrEmpty(c.ReferralOffice) || !string.IsNullOrEmpty(c.BpoReference))
+            {
+                <section class="box-stub stack-2 font-mono" style="border:1px solid var(--color-rule-soft);font-size:0.75rem;line-height:1.55;">
+                    <p class="kicker" style="font-weight:700;">RECORDED DESK ENTRIES</p>
+                    @if (!string.IsNullOrEmpty(c.AssessmentOutcome))
+                    {
+                        <p class="break-words">
+                            <strong>Assessment:</strong> @c.AssessmentOutcome@(!string.IsNullOrEmpty(c.EligibilityPathway) ? $" ({c.EligibilityPathway})" : "")
+                        </p>
+                    }
+                    @if (!string.IsNullOrEmpty(c.ReferralOffice))
+                    {
+                        <p class="break-words">
+                            <strong>Referral:</strong> @c.ReferralOffice · @c.ReferralDate · @c.ReferralPurpose@(!string.IsNullOrEmpty(c.ReferralReference) ? $" [Ref: {c.ReferralReference}]" : "")
+                        </p>
+                    }
+                    @if (!string.IsNullOrEmpty(c.BpoReference))
+                    {
+                        <p class="break-words">
+                            <strong>BPO Recorded:</strong> <span style="font-weight:700;text-decoration:underline;">@c.BpoReference</span> by @c.BpoIssuedBy (@c.BpoDateIssued@(!string.IsNullOrEmpty(c.BpoEffectiveUntil) ? $" – {c.BpoEffectiveUntil}" : ""))
+                        </p>
+                    }
+                </section>
+            }
+
+            <!-- Case Notes & History -->
+            <section class="stack-3">
+                <div class="flex-between" style="border-bottom:1.5px solid var(--color-ink);padding-bottom:0.4rem;">
+                    <h2 class="font-mono" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.14em;">CASE NOTES &amp; HISTORY</h2>
+                    <span class="font-mono tabular-nums" style="font-size:10px;color:var(--color-ink-muted);">@Model.Timeline.Count entries</span>
+                </div>
+
+                <div class="entries-list-scroll font-mono" style="font-size:0.75rem;">
+                    @for (var i = 0; i < Model.Timeline.Count; i++)
+                    {
+                        var entry = Model.Timeline[i];
+                        <div class="sm-col-row" style="padding:0.65rem 0;@(i > 0 ? "border-top:1px solid var(--color-rule-light);" : "")">
+                            <span class="sm-col-3 tabular-nums" style="display:block;font-size:11px;color:var(--color-ink-muted);margin-bottom:0.2rem;">
+                                @entry.Date.ToLocalTime().ToString("MMM dd") · @entry.Actor.Split(' ')[0]
+                            </span>
+                            <span class="sm-col-9 break-words" style="display:block;line-height:1.55;@(entry.Kind == "note" ? "color:var(--color-ink);" : "color:var(--color-ink-mid);font-style:italic;")">
+                                @entry.Text
+                            </span>
+                        </div>
+                    }
+                </div>
+
+                <button type="button" id="cf-show-note-btn" class="font-hand" style="background:none;border:0;padding:0;font-size:1.5rem;color:var(--color-pen);cursor:pointer;">
+                    + add a note...
+                </button>
+
+                <form id="cf-note-form" asp-controller="Desk" asp-action="AddNote" method="post" class="hidden stack-3" style="border:1px dashed var(--color-pen);background:var(--color-paper);padding:0.9rem;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="caseId" value="@c.CaseId" />
+                    <input type="hidden" name="folderTab" value="@Model.FolderTab" />
+                    <textarea name="noteText" rows="3" required placeholder="Write factual case observation or follow-up note..." class="ruled-notebook notebook-textarea" style="font-size:1.2rem;"></textarea>
+                    <div class="flex-row-wrap">
+                        <button type="submit" class="btn-ink" style="padding:0.45rem 0.95rem;font-size:11px;">SAVE NOTE</button>
+                        <button type="button" id="cf-cancel-note-btn" class="link-underline" style="font-size:11px;">Cancel</button>
+                    </div>
+                </form>
+            </section>
+        </div>
+
+        <!-- RIGHT 5 COLS: Manila Folder Action Tabs (Triage / BPO / Referral / Close or Reopen) -->
+        <aside class="lg-col-5" style="margin-top:0.25rem;">
+            <div class="folder-tabs" role="tablist" aria-label="Case actions">
+                @foreach (var t in new (string Id, string Label)[]
+                {
+                    ("triage", "Triage"),
+                    ("bpo", "BPO"),
+                    ("referral", "Referral"),
+                    ("close", c.Status == SagipConstants.StatusClosed ? "Reopen" : "Close"),
+                })
+                {
+                    <a asp-controller="Desk" asp-action="CaseFile" asp-route-id="@c.CaseId" asp-route-folderTab="@t.Id" asp-route-skipAudit="true"
+                       role="tab" aria-selected="@(Model.FolderTab == t.Id ? "true" : "false")"
+                       class="folder-tab @(Model.FolderTab == t.Id ? "is-active" : "")">
+                        @t.Label
+                    </a>
+                }
+            </div>
+
+            <div class="folder-panel">
+                @* TAB 1: TRIAGE & ASSESSMENT *@
+                @if (Model.FolderTab == "triage")
+                {
+                    <form asp-controller="Desk" asp-action="SaveTriage" method="post" class="stack-4 font-mono" style="font-size:0.75rem;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="caseId" value="@c.CaseId" />
+                        <input type="hidden" id="cf-urgency-input" name="urgency" value="@c.Urgency" />
+
+                        <div>
+                            <h2 class="section-heading" style="font-size:1.25rem;">Triage &amp; assessment</h2>
+                            <p style="font-size:11px;color:var(--color-ink-muted);margin-top:0.2rem;">
+                                Always a human officer decision. SAGIP never triages automatically.
+                            </p>
+                        </div>
+
+                        <div class="stack-2">
+                            <p class="field-label">URGENCY</p>
+                            <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:0.5rem;">
+                                @foreach (var u in SagipConstants.AllUrgencies)
+                                {
+                                    var selected = c.Urgency == u;
+                                    var activeStyle = u == "High"
+                                        ? "border-color:var(--color-stamp);background:var(--color-blush);color:var(--color-stamp);font-weight:700;"
+                                        : u == "Medium"
+                                            ? "border-color:var(--color-amber);background:var(--color-amber-bg);color:var(--color-amber);font-weight:700;"
+                                            : "border-color:var(--color-ink);background:var(--color-ink);color:var(--color-paper);font-weight:700;";
+                                    <button type="button" data-urgency-btn="@u"
+                                            style="padding:0.5rem 0.25rem;border:1.5px solid var(--color-rule-soft);background:#FFFFFF;cursor:pointer;@(selected ? activeStyle : "")">
+                                        @u
+                                    </button>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="stack-2">
+                            <p class="field-label">ABUSE TYPES</p>
+                            <div style="border-top:1px solid var(--color-rule-soft);border-bottom:1px solid var(--color-rule-soft);">
+                                @for (var i = 0; i < SagipConstants.AllAbuseTypes.Length; i++)
+                                {
+                                    var ab = SagipConstants.AllAbuseTypes[i];
+                                    var isChecked = c.AbuseTypes.Contains(ab);
+                                    <label data-paper-check-toggle="ab-@ab" style="display:flex;align-items:center;gap:0.75rem;padding:0.55rem 0.25rem;@(i > 0 ? "border-top:1px solid var(--color-rule-light);" : "")cursor:pointer;">
+                                        <input id="ab-@ab" type="checkbox" name="abuseTypes" value="@ab" checked="@isChecked" class="sr-only" />
+                                        @await Html.PartialAsync("_PaperCheckbox", (isChecked, false))
+                                        <span style="font-weight:700;">@ab</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="stack-3">
+                            <div>
+                                <label for="assess-outcome" class="field-label">ASSESSMENT OUTCOME</label>
+                                <select id="assess-outcome" name="assessOutcome" class="select-line" style="font-size:0.75rem;">
+                                    @foreach (var opt in new[] { "For VAWC desk assistance", "For emergency shelter coordination", "For non-RA 9262 referral", "Monitor & follow up" })
+                                    {
+                                        <option value="@opt" selected="@((c.AssessmentOutcome ?? "For VAWC desk assistance") == opt)">@opt</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="assess-pathway" class="field-label">PATHWAY</label>
+                                <select id="assess-pathway" name="assessPathway" class="select-line" style="font-size:0.75rem;">
+                                    @foreach (var opt in new[] { "RA 9262 related concern", "Requires further verification", "Outside RA 9262 — guide & refer" })
+                                    {
+                                        <option value="@opt" selected="@(defaultPathway == opt)">@opt</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="assess-notes" class="field-label">FINDINGS &amp; ACTION PLAN</label>
+                                <input id="assess-notes" name="assessNotes" type="text" value="@c.AssessmentNotes" placeholder="Brief intake findings and next step..." class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                        </div>
+
+                        <label data-paper-check-toggle="assess-confirm-cb" class="box-dashed" style="display:flex;align-items:flex-start;gap:0.75rem;padding:0.75rem;cursor:pointer;">
+                            <input id="assess-confirm-cb" type="checkbox" name="assessConfirm" value="true" class="sr-only" />
+                            @await Html.PartialAsync("_PaperCheckbox", (false, false))
+                            <span style="font-size:11px;line-height:1.45;">
+                                I reviewed contact consent &amp; safe windows — record full assessment and move status to Under Assessment.
+                            </span>
+                        </label>
+
+                        <button type="submit" id="triage-submit-btn" class="btn-ink" style="width:100%;">SAVE TRIAGE</button>
+                    </form>
+                }
+
+                @* TAB 2: RECORD BPO ALREADY ISSUED *@
+                @if (Model.FolderTab == "bpo")
+                {
+                    <form asp-controller="Desk" asp-action="RecordBpo" method="post" class="stack-4 font-mono" style="font-size:0.75rem;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="caseId" value="@c.CaseId" />
+                        <h2 class="section-heading" style="font-size:1.25rem;">Record BPO issuance</h2>
+
+                        <div class="box-dashed" style="border-color:var(--color-ink);font-size:11px;line-height:1.55;">
+                            <strong>The website does not issue a BPO.</strong> Record only a Barangay Protection Order formally signed by the Punong Barangay or Acting Kagawad.
+                        </div>
+
+                        @if (!Model.CanReferOrBpo)
+                        {
+                            <p class="alert-banner alert-banner--err" style="font-size:11px;">
+                                Complete initial assessment in the Triage tab first before recording a BPO.
+                            </p>
+                        }
+
+                        <div class="stack-3">
+                            <div>
+                                <label for="bpo-ref" class="field-label">BPO REFERENCE / NUMBER *</label>
+                                <input id="bpo-ref" name="bpoRef" type="text" required value="@c.BpoReference" placeholder="e.g. BPO 2026-018" class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                            <div>
+                                <label for="bpo-issuer" class="field-label">ISSUED BY *</label>
+                                <select id="bpo-issuer" name="bpoIssuer" class="select-line" style="font-size:0.75rem;">
+                                    <option value="Punong Barangay" selected="@((c.BpoIssuedBy ?? "Punong Barangay") == "Punong Barangay")">Punong Barangay</option>
+                                    <option value="Acting Barangay Kagawad" selected="@(c.BpoIssuedBy == "Acting Barangay Kagawad")">Acting Barangay Kagawad</option>
+                                </select>
+                            </div>
+                            <div class="grid-2" style="gap:0.75rem;">
+                                <div>
+                                    <label for="bpo-date" class="field-label">DATE ISSUED *</label>
+                                    <input id="bpo-date" name="bpoDate" type="date" required value="@(c.BpoDateIssued ?? todayIso)" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="bpo-until" class="field-label">EFFECTIVE UNTIL</label>
+                                    <input id="bpo-until" name="bpoUntil" type="date" value="@c.BpoEffectiveUntil" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                            </div>
+                            <div>
+                                <label for="bpo-notes" class="field-label">RECORDING NOTES</label>
+                                <input id="bpo-notes" name="bpoNotes" type="text" value="@c.BpoNotes" placeholder="Service date, PNP coordination, physical logbook page..." class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                        </div>
+
+                        <label data-paper-check-toggle="bpo-confirm-cb" class="box-dashed" style="display:flex;align-items:flex-start;gap:0.75rem;padding:0.75rem;cursor:pointer;">
+                            <input id="bpo-confirm-cb" type="checkbox" name="bpoConfirm" value="true" class="sr-only" />
+                            @await Html.PartialAsync("_PaperCheckbox", (false, false))
+                            <span style="font-size:11px;line-height:1.45;">I verified the issuing official and signed protection order details.</span>
+                        </label>
+
+                        <button type="submit" disabled="@(!Model.CanReferOrBpo)" class="btn-ink @(Model.CanReferOrBpo ? "" : "btn-disabled")" style="width:100%;">
+                            RECORD BPO ISSUANCE
+                        </button>
+                    </form>
+                }
+
+                @* TAB 3: RECORD OUTSIDE REFERRAL *@
+                @if (Model.FolderTab == "referral")
+                {
+                    <form asp-controller="Desk" asp-action="RecordReferral" method="post" class="stack-4 font-mono" style="font-size:0.75rem;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="caseId" value="@c.CaseId" />
+                        <h2 class="section-heading" style="font-size:1.25rem;">Record outside referral</h2>
+
+                        <div class="alert-banner alert-banner--err" style="font-weight:400;color:#7D1A14;font-size:11px;">
+                            <strong style="color:var(--color-stamp);">Recording only — no case data is sent.</strong>
+                            Complete external endorsement directly by phone, in person, or official paper slip.
+                        </div>
+
+                        <div class="stack-3">
+                            <div>
+                                <label for="ref-office" class="field-label">OUTSIDE OFFICE *</label>
+                                <select id="ref-office" name="refOffice" class="select-line" style="font-size:0.75rem;">
+                                    @foreach (var opt in new[] { "Social Welfare Office (C/MSWDO)", "PNP Women and Children Protection Desk", "Rural Health Unit", "Public Attorney's Office / Legal Aid" })
+                                    {
+                                        <option value="@opt" selected="@((c.ReferralOffice ?? "Social Welfare Office (C/MSWDO)") == opt)">@opt</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="grid-2" style="gap:0.75rem;">
+                                <div>
+                                    <label for="ref-date" class="field-label">DATE *</label>
+                                    <input id="ref-date" name="refDate" type="date" required value="@(c.ReferralDate ?? todayIso)" class="input-line tabular-nums" style="font-size:0.75rem;" />
+                                </div>
+                                <div>
+                                    <label for="ref-num" class="field-label">REF / OFFICER</label>
+                                    <input id="ref-num" name="refNumber" type="text" value="@c.ReferralReference" placeholder="optional" class="input-line" style="font-size:0.75rem;" />
+                                </div>
+                            </div>
+                            <div>
+                                <label for="ref-purpose" class="field-label">PURPOSE *</label>
+                                <input id="ref-purpose" name="refPurpose" type="text" required value="@(c.ReferralPurpose ?? "Psychosocial & shelter coordination")" class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                            <div>
+                                <label for="ref-notes" class="field-label">INTERNAL NOTE</label>
+                                <input id="ref-notes" name="refNotes" type="text" value="@c.ReferralNotes" placeholder="How endorsement was handed over..." class="input-line" style="font-size:0.75rem;" />
+                            </div>
+                        </div>
+
+                        <label data-paper-check-toggle="ref-confirm-cb" class="box-dashed" style="display:flex;align-items:flex-start;gap:0.75rem;padding:0.75rem;cursor:pointer;">
+                            <input id="ref-confirm-cb" type="checkbox" name="refConfirm" value="true" class="sr-only" />
+                            @await Html.PartialAsync("_PaperCheckbox", (false, false))
+                            <span style="font-size:11px;line-height:1.45;">I understand this records a referral only and transmits nothing externally.</span>
+                        </label>
+
+                        <button type="submit" disabled="@(!Model.CanReferOrBpo)" class="btn-ink @(Model.CanReferOrBpo ? "" : "btn-disabled")" style="width:100%;">
+                            RECORD REFERRAL
+                        </button>
+                    </form>
+                }
+
+                @* TAB 4: CLOSE OR REOPEN CASE *@
+                @if (Model.FolderTab == "close" && c.Status != SagipConstants.StatusClosed)
+                {
+                    <form asp-controller="Desk" asp-action="CloseCase" method="post" class="stack-4 font-mono" style="font-size:0.75rem;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="caseId" value="@c.CaseId" />
+                        <h2 class="section-heading" style="font-size:1.25rem;">Close this case</h2>
+                        <p class="box-dashed" style="font-size:11px;line-height:1.55;">
+                            Closure does not erase the record. Closed cases remain archived for @Model.Settings.RetentionYears years and can be reopened later with a recorded reason.
+                        </p>
+
+                        <div class="stack-3">
+                            <div>
+                                <label for="close-reason" class="field-label">CLOSURE REASON *</label>
+                                <select id="close-reason" name="closeReasonType" class="select-line" style="font-size:0.75rem;">
+                                    <option value="Assistance completed">Assistance completed</option>
+                                    <option value="Referred to appropriate office">Referred to appropriate office</option>
+                                    <option value="Resolved & Safe">Resolved &amp; Safe</option>
+                                    <option value="Duplicate report">Duplicate report</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="close-expl" class="field-label">EXPLANATION</label>
+                                <textarea id="close-expl" name="closeExplanation" rows="3" placeholder="Factual closure summary for future officers..." class="textarea-box"></textarea>
+                            </div>
+                        </div>
+
+                        <label data-paper-check-toggle="close-confirm-cb" class="box-dashed" style="display:flex;align-items:flex-start;gap:0.75rem;padding:0.75rem;cursor:pointer;">
+                            <input id="close-confirm-cb" type="checkbox" name="closeConfirm" value="true" class="sr-only" />
+                            @await Html.PartialAsync("_PaperCheckbox", (false, false))
+                            <span style="font-size:11px;line-height:1.45;">I reviewed outstanding actions and safe contact restrictions before closing.</span>
+                        </label>
+
+                        <button type="submit" class="btn-danger" style="width:100%;">CLOSE CASE</button>
+                    </form>
+                }
+
+                @if (Model.FolderTab == "close" && c.Status == SagipConstants.StatusClosed)
+                {
+                    <form asp-controller="Desk" asp-action="ReopenCase" method="post" class="stack-4 font-mono" style="font-size:0.75rem;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="caseId" value="@c.CaseId" />
+                        <h2 class="section-heading" style="font-size:1.25rem;">Reopen this case</h2>
+                        <div class="box-dashed stack-2" style="border-color:var(--color-ink);font-size:11px;">
+                            <p style="font-weight:700;">Previous history stays intact.</p>
+                            <p>Previous closure: <strong>@(c.ClosureReason ?? "Not specified")</strong></p>
+                        </div>
+
+                        <div>
+                            <label for="reopen-reason" class="field-label">REASON FOR REOPENING *</label>
+                            <textarea id="reopen-reason" name="reopenReason" rows="3" required placeholder="e.g. Follow-up safety incident reported..." class="textarea-box"></textarea>
+                        </div>
+
+                        <div>
+                            <label for="reopen-officer" class="field-label">ASSIGN TO OFFICER *</label>
+                            <select id="reopen-officer" name="reopenOfficerId" required class="select-line" style="font-size:0.75rem;">
+                                @foreach (var off in Model.ActiveOfficers)
+                                {
+                                    <option value="@off.UserId" selected="@((c.AssignedOfficerId ?? Model.CurrentUser.UserId) == off.UserId)">@off.FullName</option>
+                                }
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn-ink" style="width:100%;">REOPEN TO UNDER ASSESSMENT</button>
+                    </form>
+                }
+            </div>
+        </aside>
+    </div>
+</article>
+
+@section Scripts {
+<script>
+    (function () {
+        const showNoteBtn = document.getElementById('cf-show-note-btn');
+        const noteForm = document.getElementById('cf-note-form');
+        const cancelNoteBtn = document.getElementById('cf-cancel-note-btn');
+        showNoteBtn?.addEventListener('click', () => {
+            showNoteBtn.classList.add('hidden');
+            noteForm?.classList.remove('hidden');
+        });
+        cancelNoteBtn?.addEventListener('click', () => {
+            noteForm?.classList.add('hidden');
+            showNoteBtn?.classList.remove('hidden');
+        });
+
+        const urgencyInput = document.getElementById('cf-urgency-input');
+        const uBtns = document.querySelectorAll('[data-urgency-btn]');
+        uBtns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const u = btn.getAttribute('data-urgency-btn');
+                if (urgencyInput) urgencyInput.value = u;
+                uBtns.forEach((b) => {
+                    const val = b.getAttribute('data-urgency-btn');
+                    const sel = val === u;
+                    b.style.fontWeight = sel ? '700' : '400';
+                    if (!sel) {
+                        b.style.borderColor = 'var(--color-rule-soft)';
+                        b.style.background = '#FFFFFF';
+                        b.style.color = 'var(--color-ink-mid)';
+                    } else if (val === 'High') {
+                        b.style.borderColor = 'var(--color-stamp)';
+                        b.style.background = 'var(--color-blush)';
+                        b.style.color = 'var(--color-stamp)';
+                    } else if (val === 'Medium') {
+                        b.style.borderColor = 'var(--color-amber)';
+                        b.style.background = 'var(--color-amber-bg)';
+                        b.style.color = 'var(--color-amber)';
+                    } else {
+                        b.style.borderColor = 'var(--color-ink)';
+                        b.style.background = 'var(--color-ink)';
+                        b.style.color = 'var(--color-paper)';
+                    }
+                });
+            });
+        });
+
+        const assessCb = document.getElementById('assess-confirm-cb');
+        const triageBtn = document.getElementById('triage-submit-btn');
+        assessCb?.addEventListener('change', () => {
+            if (triageBtn) triageBtn.textContent = assessCb.checked ? 'SAVE FULL ASSESSMENT' : 'SAVE TRIAGE';
+        });
+    })();
+</script>
+}

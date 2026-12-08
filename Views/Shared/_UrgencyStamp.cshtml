@@ -1,0 +1,15 @@
+@model string?
+@if (string.IsNullOrEmpty(Model))
+{
+    <span class="urgency-stamp urgency-stamp--unset">UNSET</span>
+}
+else
+{
+    var cls = Model == "High"
+        ? "urgency-stamp--high"
+        : Model == "Medium"
+            ? "urgency-stamp--medium"
+            : "urgency-stamp--low";
+    var label = Model == "Medium" ? "MED" : Model.ToUpperInvariant();
+    <span class="urgency-stamp @cls">@label</span>
+}

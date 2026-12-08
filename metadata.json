@@ -1,6 +1,0 @@
-{
-  "name": "SAGIP — Safe, Anonymous Guide for Incident Protection",
-  "description": "A trauma-informed, privacy-preserving domestic abuse reporting and barangay VAWC desk case handling portal aligned with RA 9262 and RA 10173.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

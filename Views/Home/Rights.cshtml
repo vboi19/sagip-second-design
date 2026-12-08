@@ -1,0 +1,219 @@
+@model SystemSettings
+@{
+    var lang = ViewData["Language"] as string ?? SagipConstants.LanguageEn;
+    var isFil = lang == SagipConstants.LanguageFil;
+    var privacyAck = ViewData["PrivacyAcknowledged"] as bool? ?? false;
+    var topic = ViewData["Topic"] as int? ?? 1;
+    var startController = privacyAck ? "Report" : "Home";
+    var startAction = privacyAck ? "Index" : "Privacy";
+
+    var topics = new (int Id, string ShortLabel, string ShortLabelFil)[]
+    {
+        (1, "1. What counts", "1. Uri ng pang-aabuso"),
+        (2, "2. Barangay BPO", "2. Barangay BPO"),
+        (3, "3. Court orders", "3. Utos ng korte"),
+        (4, "4. Anonymous report", "4. Pribadong ulat"),
+    };
+
+    var formsOfViolence = new (string Title, string Desc, string TitleFil, string DescFil)[]
+    {
+        ("PHYSICAL", "Hitting, pushing, choking, or harm to your body.",
+         "PISIKAL", "Pananakit, pagtulak, pagsakal, o anumang pinsala sa katawan."),
+        ("SEXUAL", "Any sexual act you did not freely agree to.",
+         "SEKSWAL", "Anumang sekswal na gawain na wala kang malayang pahintulot."),
+        ("PSYCHOLOGICAL", "Threats, stalking, humiliation, controlling who you see.",
+         "SIKOLOHIKAL", "Pagbabanta, pang-iinsulto, paniniktik, o pagkontrol sa iyong kilos."),
+        ("ECONOMIC", "Taking your money, stopping you from working, withholding support.",
+         "EKONOMIKO", "Pagkuha ng iyong pera, pagbabawal magtrabaho, o pagkakait ng sustento."),
+    };
+}
+
+<article class="paper-sheet paper-sheet--padded stack-6">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.FormatKicker("VAWC DESK")</p>
+            <h1 class="sheet-title">
+                @(isFil ? "ALAMIN ANG IYONG KARAPATAN (RA 9262)" : "KNOW YOUR RIGHTS (RA 9262)")
+            </h1>
+            <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);margin-top:0.25rem;">
+                @(isFil ? "Ito ay pangkalahatang impormasyon lamang, hindi legal na payo." : "This is general information, not legal advice.")
+            </p>
+        </div>
+
+        <div class="flex-row-wrap font-mono" style="font-size:0.75rem;gap:0.5rem;">
+            <span class="tabular-nums">@(isFil ? $"Paksa {topic} ng 4" : $"Topic {topic} of 4")</span>
+            <div class="step-blocks" aria-hidden="true">
+                @for (var n = 1; n <= 4; n++)
+                {
+                    <span class="step-block @(n <= topic ? "is-filled" : "")"></span>
+                }
+            </div>
+        </div>
+    </header>
+
+    <!-- One-Topic-At-A-Time Folder Tabs -->
+    <div class="snap-section" data-reveal>
+        <div class="folder-tabs" role="tablist" aria-label="Rights guide topics">
+            @foreach (var t in topics)
+            {
+                <a asp-controller="Home" asp-action="Rights" asp-route-topic="@t.Id"
+                   role="tab" aria-selected="@(topic == t.Id ? "true" : "false")"
+                   class="folder-tab @(topic == t.Id ? "is-active" : "")">
+                    @(isFil ? t.ShortLabelFil : t.ShortLabel)
+                </a>
+            }
+        </div>
+
+        <div class="folder-panel stack-5">
+            @* TOPIC 1: WHAT COUNTS AS VIOLENCE *@
+            @if (topic == 1)
+            {
+                <div class="stack-2">
+                    <h2 class="section-heading">
+                        @(isFil ? "Ano ang itinuturing na pang-aabuso?" : "What counts as violence?")
+                    </h2>
+                    <p class="font-mono" style="font-size:0.84rem;line-height:1.65;">
+                        @(isFil
+                            ? "Pinoprotektahan ng Republic Act 9262 ang kababaihan at kanilang mga anak laban sa karahasan mula sa asawa, dating asawa, karelasyon, o ama ng kanilang anak."
+                            : "Republic Act 9262 protects women and their children from violence by a partner, ex-partner, or someone they have or had a dating or sexual relationship with, including the father of their child.")
+                    </p>
+                    <p class="font-hand" style="color:var(--color-pen);font-size:1.35rem;">
+                        @(isFil ? "hindi mo kailangan ng pasa para matawag itong pang-aabuso." : "you don't need a bruise for it to count as abuse.")
+                    </p>
+                </div>
+
+                <div class="grid-4">
+                    @for (var i = 0; i < formsOfViolence.Length; i++)
+                    {
+                        var item = formsOfViolence[i];
+                        <div style="border:1px solid var(--color-ink);padding:0.9rem;background:var(--color-paper);" class="stack-2 font-mono" data-reveal data-reveal-delay="@(i + 1)">
+                            <h3 style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">
+                                @(isFil ? item.TitleFil : item.Title)
+                            </h3>
+                            <p style="font-size:0.75rem;color:var(--color-ink-mid);line-height:1.55;">
+                                @(isFil ? item.DescFil : item.Desc)
+                            </p>
+                        </div>
+                    }
+                </div>
+            }
+
+            @* TOPIC 2: BARANGAY PROTECTION ORDER (BPO) *@
+            @if (topic == 2)
+            {
+                <div class="stack-3">
+                    <h2 class="section-heading">Barangay Protection Order (BPO)</h2>
+                    <p class="font-mono" style="font-size:0.85rem;line-height:1.7;">
+                        @(isFil
+                            ? "Ipinapalabas ito ng Punong Barangay (o ng gumaganap na Barangay Kagawad). Inuutusan nito ang nang-aabuso na itigil ang karahasan at pagbabanta, at may bisa ito sa loob ng 15 araw."
+                            : "Issued by the Punong Barangay (or acting Barangay Kagawad). It orders the offender to stop the violence and threats, and it lasts 15 days.")
+                    </p>
+                    <div class="box-dashed font-mono stack-2" style="font-size:0.78rem;line-height:1.6;">
+                        <p style="font-weight:700;">@(isFil ? "Paano humingi ng BPO:" : "How to ask for a BPO:")</p>
+                        <p>
+                            @(isFil
+                                ? "Makipag-ugnayan sa Barangay VAWC Desk o magsumite ng nakilalang ulat (identified report). Ang website na ito ay hindi direktang naglalabas ng BPO — ang Punong Barangay o gumaganap na Kagawad ang pormal na naglalabas nito."
+                                : "Visit the Barangay VAWC Desk in person or submit an identified report. This website does not issue a BPO directly — the Punong Barangay or Acting Kagawad formally issues it.")
+                        </p>
+                        <p>
+                            <a asp-controller="Home" asp-action="Contacts" class="link-underline link-underline--ink" style="font-weight:700;">
+                                @(isFil ? "Tingnan ang Support Contacts →" : "See Support Contacts →")
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            }
+
+            @* TOPIC 3: COURT ORDERS (TPO AND PPO) *@
+            @if (topic == 3)
+            {
+                <div class="stack-3">
+                    <h2 class="section-heading">
+                        @(isFil ? "Mga utos ng korte: TPO at PPO" : "Court orders: TPO and PPO")
+                    </h2>
+                    <p class="font-mono" style="font-size:0.85rem;line-height:1.7;">
+                        @(isFil
+                            ? "Maaaring maglabas ang korte ng Temporary Protection Order (30 araw) at Permanent Protection Order. Maaari rin itong sumaklaw sa kustodiya ng mga anak, sustento, at pag-iwas ng nang-aabuso sa iyong tahanan o trabaho."
+                            : "A court can issue a Temporary Protection Order (30 days) and a Permanent Protection Order. These can also cover custody, financial support, and ordering the offender to stay away from your home or workplace.")
+                    </p>
+                    <div class="grid-2 font-mono" style="font-size:0.78rem;">
+                        <div class="box-stub stack-2" style="border-width:1px;">
+                            <p style="font-weight:700;">TPO — Temporary Protection Order</p>
+                            <p style="color:var(--color-ink-mid);line-height:1.55;">
+                                @(isFil ? "May bisa nang 30 araw habang dinidinig ang kaso sa korte." : "Lasts 30 days and can be issued on the same day of filing while the court hears the case.")
+                            </p>
+                        </div>
+                        <div class="box-stub stack-2" style="border-width:1px;">
+                            <p style="font-weight:700;">PPO — Permanent Protection Order</p>
+                            <p style="color:var(--color-ink-mid);line-height:1.55;">
+                                @(isFil ? "Pangmatagalang proteksyon matapos ang pagdinig sa korte." : "Long-term protection issued after notice and hearing in court.")
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @* TOPIC 4: YOU CAN REPORT ANONYMOUSLY *@
+            @if (topic == 4)
+            {
+                <div class="stack-3">
+                    <h2 class="section-heading">
+                        @(isFil ? "Maaari kang mag-ulat nang anonymous" : "You can report anonymously")
+                    </h2>
+                    <p class="font-mono" style="font-size:0.85rem;line-height:1.7;">
+                        @(isFil
+                            ? "Direktang mapupunta ang iyong ulat sa Barangay VAWC Desk. Hindi mo kailangang magbigay ng pangalan. Tandaan na ang direktang pakikipag-ugnayan at BPO ay nangangailangan ng nakilalang ulat."
+                            : "Your report goes to your barangay VAWC desk. You don't need to give your name. Note that direct follow-up and Barangay Protection Orders require an identified report.")
+                    </p>
+                    <div class="box-dashed font-mono stack-2" style="font-size:0.78rem;line-height:1.6;">
+                        <p>
+                            @(isFil
+                                ? "Makakatanggap ka ng 12-character na reference code upang suriin ang estado ng iyong ulat anumang oras."
+                                : "Every report receives a unique 12-character reference code so you can check its status at any time without creating an account.")
+                        </p>
+                        <p>
+                            <a asp-controller="@startController" asp-action="@startAction" class="link-underline link-underline--ink" style="font-weight:700;">
+                                @(isFil ? "Magsimula ng ulat →" : "Begin a report →")
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            }
+
+            <!-- Topic Prev / Next Stepper -->
+            <div class="flex-between" style="padding-top:1rem;border-top:1px dashed var(--color-rule-soft);">
+                @if (topic > 1)
+                {
+                    <a asp-controller="Home" asp-action="Rights" asp-route-topic="@(topic - 1)" class="btn-outline" style="padding:0.45rem 0.9rem;">
+                        ← @(isFil ? "Nakaraang paksa" : "Previous topic")
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Home" asp-action="Index" class="link-underline">← @(isFil ? "Bumalik sa Tahanan" : "Back to Home")</a>
+                }
+
+                @if (topic < 4)
+                {
+                    <a asp-controller="Home" asp-action="Rights" asp-route-topic="@(topic + 1)" class="btn-ink" style="padding:0.45rem 1rem;">
+                        @(isFil ? "Susunod na paksa" : "Next topic") →
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="@startController" asp-action="@startAction" class="btn-ink" style="padding:0.45rem 1rem;">
+                        @(isFil ? "Mag-ulat nang Pribado" : "Report Abuse") →
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="flex-between" style="padding-top:0.25rem;">
+        <a asp-controller="Home" asp-action="Index" class="link-underline">← @(isFil ? "Bumalik sa Tahanan" : "Back to Home")</a>
+        <div class="flex-row-wrap">
+            <a asp-controller="Status" asp-action="Index" class="btn-outline" style="padding:0.5rem 1rem;">@(isFil ? "Suriin ang Estado" : "Check status")</a>
+            <a asp-controller="@startController" asp-action="@startAction" class="btn-ink" style="padding:0.5rem 1.15rem;">@(isFil ? "Mag-ulat" : "Report Abuse") →</a>
+        </div>
+    </div>
+</article>

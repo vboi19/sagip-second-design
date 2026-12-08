@@ -1,0 +1,186 @@
+@model CheckStatusViewModel
+@{
+    var stages = new (string Key, string Label, int Order)[]
+    {
+        (SagipConstants.StatusReceived, "RECEIVED", 1),
+        (SagipConstants.StatusUnderAssessment, "UNDER ASSESSMENT", 2),
+        (SagipConstants.StatusReferred, "REFERRED", 3),
+        (SagipConstants.StatusBpoIssued, "PROTECTION ORDER", 4),
+        (SagipConstants.StatusClosed, "CLOSED", 5),
+    };
+
+    (string Title, string Body) StatusHeadline(string status) => status switch
+    {
+        SagipConstants.StatusReceived => (
+            "Your report has been received.",
+            "It is in the barangay VAWC desk queue waiting for an officer to review. You don’t need to do anything right now."),
+        SagipConstants.StatusUnderAssessment => (
+            "Your report is being reviewed.",
+            "A desk officer is assessing what happened and what help fits. You don’t need to do anything right now."),
+        SagipConstants.StatusReferred => (
+            "An outside referral was recorded.",
+            "The desk officer noted an agency referral for additional support. No case details are transmitted online."),
+        SagipConstants.StatusBpoIssued => (
+            "A protection order was recorded.",
+            "The barangay desk recorded that a Barangay Protection Order was issued by the authorized barangay official."),
+        SagipConstants.StatusClosed => (
+            "This case has been closed.",
+            "Your record remains confidentially archived. Contact the barangay desk if a new safety concern arises."),
+        _ => ("Your report has been received.", string.Empty),
+    };
+}
+
+<article class="paper-sheet paper-sheet--padded stack-6">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.Settings.FormatKicker("VAWC DESK")</p>
+            <h1 class="sheet-title">CHECK REPORT STATUS</h1>
+        </div>
+        <span class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">Subaybayan · Follow up</span>
+    </header>
+
+    <!-- 3-Segment Reference Code Lookup -->
+    <form asp-controller="Status" asp-action="Lookup" method="post" class="stack-3">
+        @Html.AntiForgeryToken()
+        <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-mid);">Enter your 12-character reference code.</p>
+
+        <div class="flex-between" style="gap:0.85rem;">
+            <div class="ref-code-grid">
+                <input id="status-seg1" name="seg1" aria-label="Reference code first four characters" type="text" maxlength="4" value="@Model.Seg1" class="ref-seg-input" />
+                <span class="ref-seg-dash">-</span>
+                <input id="status-seg2" name="seg2" aria-label="Reference code middle four characters" type="text" maxlength="4" value="@Model.Seg2" class="ref-seg-input" />
+                <span class="ref-seg-dash">-</span>
+                <input id="status-seg3" name="seg3" aria-label="Reference code last four characters" type="text" maxlength="4" value="@Model.Seg3" class="ref-seg-input" />
+            </div>
+
+            <button type="submit" class="btn-ink" style="min-width:7.5rem;">LOOK UP</button>
+        </div>
+
+        <div class="flex-row-wrap font-mono" style="font-size:11px;color:var(--color-ink-muted);">
+            <span>Sample codes:</span>
+            @foreach (var sample in new[] { "K7QM-4XD2-9WTR", "A9BC-71KL-22MN", "Z5VB-77NM-19QW" })
+            {
+                <a asp-controller="Status" asp-action="Index" asp-route-code="@sample" class="link-underline link-underline--ink">
+                    @sample
+                </a>
+            }
+        </div>
+    </form>
+
+    @if (Model.Result != null && !Model.Result.Found)
+    {
+        <div role="alert" class="alert-banner alert-banner--err-solid stack-2">
+            <p style="font-weight:700;">Code not found. Please check all 12 characters and try again.</p>
+            <p style="color:var(--color-ink);">
+                @(Model.Result.Throttled
+                    ? $"Repeated failed lookups detected. Please wait {Model.Result.DelaySeconds} seconds before trying again."
+                    : "Only the current status and receiving office are ever shown here.")
+            </p>
+        </div>
+    }
+
+    @if (Model.Result is { Found: true, Status: not null })
+    {
+        var headline = StatusHeadline(Model.Result.Status);
+        var activeOrder = stages.FirstOrDefault(s => s.Key == Model.Result.Status).Order;
+        if (activeOrder == 0) activeOrder = 1;
+
+        <div class="stack-6 snap-section" style="padding-top:1.5rem;" data-reveal>
+            <div class="stack-2">
+                <h2 class="hero-heading">@headline.Title</h2>
+                <p class="font-mono" style="font-size:0.875rem;color:var(--color-ink-mid);max-width:42rem;line-height:1.6;">
+                    @headline.Body
+                </p>
+            </div>
+
+            <div class="status-stages-grid">
+                @foreach (var st in stages)
+                {
+                    var isCurrent = st.Key == Model.Result.Status;
+                    var isReached = isCurrent
+                        || st.Key == SagipConstants.StatusReceived
+                        || (st.Key == SagipConstants.StatusUnderAssessment && activeOrder >= 2)
+                        || (Model.Result.Status == SagipConstants.StatusClosed && st.Order <= 2);
+
+                    <div class="status-stage-box @(isReached ? "is-reached" : "")">
+                        @if (isCurrent)
+                        {
+                            <span class="status-now-badge">NOW</span>
+                        }
+                        <p style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;line-height:1.35;">
+                            @st.Label
+                        </p>
+                        <p class="tabular-nums" style="font-size:10px;color:var(--color-ink-muted);">
+                            @(isCurrent ? "Current stage" : isReached ? "Completed" : "")
+                        </p>
+                    </div>
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.WithdrawnBanner))
+            {
+                <div class="alert-banner alert-banner--ok" style="font-weight:700;">
+                    @Model.WithdrawnBanner
+                </div>
+            }
+
+            <!-- Bottom 2-Column Strip: Receiving Office + Contact Consent Box -->
+            <div class="md-grid-12 snap-section" style="padding-top:2rem;border-top:1px solid var(--color-rule);align-items:start;" data-reveal>
+                <div class="md-col-5 stack-2 font-mono">
+                    <p class="kicker">RECEIVING OFFICE</p>
+                    <p style="font-size:0.875rem;font-weight:700;">@Model.Result.ReceivingOffice</p>
+                    <p style="font-size:0.75rem;color:var(--color-ink-muted);">
+                        Office hours are posted at the barangay hall (@Model.Settings.DeskHours).
+                    </p>
+                </div>
+
+                <div class="md-col-7 box-solid stack-3 font-mono" style="font-size:0.75rem;">
+                    <p class="kicker">CONTACT CONSENT · RA 10173</p>
+
+                    @if (!Model.Result.IsIdentified)
+                    {
+                        <p style="color:var(--color-ink-mid);line-height:1.6;">
+                            This report was submitted anonymously. No contact details were collected.
+                        </p>
+                    }
+                    else if (Model.Result.CanWithdrawConsent)
+                    {
+                        <p style="line-height:1.6;">
+                            You allowed the desk to contact you (@Model.Result.ContactType?.ToLowerInvariant()). You can take that back at any time, and your report stays open.
+                        </p>
+                        @if (!Model.ConfirmWithdraw)
+                        {
+                            <div>
+                                <a asp-controller="Status" asp-action="Index" asp-route-code="@Model.SearchedCode" asp-route-confirmWithdraw="true" class="btn-danger-outline">
+                                    WITHDRAW CONSENT
+                                </a>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert-banner alert-banner--err stack-3">
+                                <p>Confirm? The desk will stop all follow-up contact immediately.</p>
+                                <div class="flex-row-wrap">
+                                    <form asp-controller="Status" asp-action="WithdrawConsent" method="post" style="display:inline;">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="searchedCode" value="@Model.SearchedCode" />
+                                        <button type="submit" class="btn-danger" style="padding:0.45rem 0.9rem;font-size:0.7rem;">YES, WITHDRAW</button>
+                                    </form>
+                                    <a asp-controller="Status" asp-action="Index" asp-route-code="@Model.SearchedCode" class="btn-outline" style="padding:0.45rem 0.9rem;font-size:0.7rem;">
+                                        CANCEL
+                                    </a>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <p style="color:var(--color-ink-mid);line-height:1.6;">
+                            Contact consent was withdrawn. No further contact will happen for this report.
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</article>

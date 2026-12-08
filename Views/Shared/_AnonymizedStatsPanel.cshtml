@@ -1,0 +1,98 @@
+@model AnonymizedStatsViewModel
+@{
+    var groups = new (string Title, List<StatDisplayRow> Items)[]
+    {
+        ("By report type", Model.ReportTypeRows),
+        ("By victim type", Model.VictimTypeRows),
+        ("By status", Model.StatusRows),
+        ("By officer-set urgency", Model.UrgencyRows),
+        ("By abuse type (multi-label)", Model.AbuseRows),
+    };
+}
+<div class="stack-6">
+    <div class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">PRIVACY-PRESERVING AGGREGATE COUNTS · RA 10173</p>
+            <h2 class="section-heading" style="margin-top:0.2rem;">ANONYMIZED STATISTICS</h2>
+            <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);margin-top:0.35rem;max-width:42rem;line-height:1.5;">
+                No personal data is included. Counts under 3 are hidden, and complementary suppression prevents deriving hidden values by subtraction.
+            </p>
+        </div>
+
+        <div class="flex-row-wrap" style="width:100%;justify-content:space-between;">
+            <div class="filter-pills">
+                @foreach (var opt in Model.PeriodOptions)
+                {
+                    var sep = Model.BaseUrl.Contains('?') ? "&" : "?";
+                    <a href="@($"{Model.BaseUrl}{sep}period={opt.Id}")"
+                       class="filter-pill @(Model.Period == opt.Id ? "is-active" : "")">
+                        @opt.Label
+                    </a>
+                }
+            </div>
+
+            @if (Model.AnySuppressed)
+            {
+                <button type="button" disabled class="btn-ink btn-disabled" style="padding:0.45rem 0.85rem;font-size:0.7rem;">
+                    EXPORT BLOCKED (SUPPRESSED)
+                </button>
+            }
+            else
+            {
+                <a href="@($"{Model.ExportUrl}?period={Model.Period}")" class="btn-ink" style="padding:0.45rem 0.85rem;font-size:0.7rem;">
+                    EXPORT .CSV
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (Model.AnySuppressed)
+    {
+        <div role="status" class="alert-banner alert-banner--err">
+            <p style="text-transform:uppercase;letter-spacing:0.06em;">HIDDEN FOR PRIVACY · SMALL-CELL GUARD</p>
+            <p style="font-weight:400;color:#7D1A14;margin-top:0.25rem;">
+                One or more cells in this view contain fewer than 3 cases (or require complementary suppression). Hidden cells, period totals, and CSV export are suppressed so individuals cannot be re-identified.
+            </p>
+        </div>
+    }
+
+    <div class="box-stub flex-between font-mono" style="font-size:0.8rem;">
+        <span style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">Total reports in period</span>
+        <span class="tabular-nums" style="font-weight:700;">
+            @(Model.TotalCount > 0 && Model.TotalCount < 3 && Model.EnforceSuppression
+                ? "< 3 (hidden)"
+                : Model.AnySuppressed
+                    ? "Suppressed to protect small cells"
+                    : Model.TotalCount.ToString())
+        </span>
+    </div>
+
+    <div class="grid-2 lg-grid-3">
+        @foreach (var grp in groups)
+        {
+            <div class="box-solid stack-2">
+                <h3 class="font-mono" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.12em;border-bottom:1px solid var(--color-rule-soft);padding-bottom:0.4rem;">
+                    @grp.Title
+                </h3>
+                <div>
+                    @foreach (var row in grp.Items)
+                    {
+                        <div class="flex-between font-mono" style="padding:0.45rem 0;border-bottom:1px solid var(--color-rule-light);font-size:0.75rem;">
+                            <span style="color:var(--color-ink-mid);">@row.Label</span>
+                            <span class="tabular-nums" style="@(row.Suppressed && Model.EnforceSuppression ? "font-size:11px;color:var(--color-stamp);font-style:italic;" : "font-weight:700;color:var(--color-ink);")">
+                                @row.Display
+                            </span>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="box-dashed font-mono" style="font-size:0.75rem;color:var(--color-ink-mid);line-height:1.5;">
+        <p style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--color-ink);">NO INDIRECT DISCLOSURE</p>
+        <p style="margin-top:0.25rem;">
+            Hidden cells have no charts, hover tooltips, CSV export values, or drill-through links to individual cases.
+        </p>
+    </div>
+</div>

@@ -1,0 +1,85 @@
+@model SupportContactsViewModel
+@{
+    var filters = new[] { "All", "Barangay", "Police", "Social welfare", "Health", "Legal" };
+    var hasQueryInAction = Model.FormAction.Contains('?');
+    var baseAction = hasQueryInAction ? Model.FormAction.Split('?')[0] : Model.FormAction;
+    var extraFilterParam = hasQueryInAction && Model.FormAction.Contains("filter=contacts");
+}
+<article class="@(Model.Embedded ? "stack-6" : "paper-sheet paper-sheet--padded stack-6")">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.Settings.FormatKicker("VAWC DESK")</p>
+            <h1 class="sheet-title">SUPPORT CONTACTS</h1>
+        </div>
+        <span class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">Tap a number to call</span>
+    </header>
+
+    <div class="flex-between" style="align-items:flex-end;">
+        <div class="filter-pills">
+            @foreach (var f in filters)
+            {
+                var sep = hasQueryInAction ? "&" : "?";
+                var href = $"{Model.FormAction}{sep}category={Uri.EscapeDataString(f)}&query={Uri.EscapeDataString(Model.Query)}";
+                <a href="@href" class="filter-pill @(string.Equals(Model.Category, f, StringComparison.OrdinalIgnoreCase) ? "is-active" : "")">
+                    @f
+                </a>
+            }
+        </div>
+
+        <form method="get" action="@baseAction" style="display:flex;align-items:center;gap:0.5rem;width:100%;max-width:16rem;">
+            @if (extraFilterParam)
+            {
+                <input type="hidden" name="filter" value="contacts" />
+            }
+            <input type="hidden" name="category" value="@Model.Category" />
+            <input type="search"
+                   name="query"
+                   value="@Model.Query"
+                   placeholder="Search a name or service..."
+                   class="input-line input-line--soft"
+                   style="font-size:0.75rem;padding:0.25rem 0;" />
+            <button type="submit" class="link-underline" style="font-size:0.7rem;white-space:nowrap;">Go</button>
+        </form>
+    </div>
+
+    @if (Model.Cards.Count == 0)
+    {
+        <div class="box-dashed font-mono" style="text-align:center;padding:2rem;font-size:0.75rem;color:var(--color-ink-muted);">
+            No offices match your filter. Try selecting &ldquo;All&rdquo; or clearing the search box.
+        </div>
+    }
+    else
+    {
+        <div class="grid-2 lg-grid-3">
+            @for (var i = 0; i < Model.Cards.Count; i++)
+            {
+                var card = Model.Cards[i];
+                var delay = (i % 3) + 1;
+                var telHref = new string(card.Phone.Where(ch => char.IsDigit(ch) || ch == '+').ToArray());
+                <div class="index-card-ruled snap-section" data-reveal data-reveal-delay="@delay" style="padding:1rem;min-height:196px;display:flex;flex-direction:column;justify-content:space-between;">
+                    <div>
+                        <p class="kicker" style="padding-bottom:0.5rem;">@card.Tag</p>
+                        <h2 class="font-typewriter break-words" style="font-size:1.1rem;line-height:1.3;padding-top:0.25rem;">
+                            @card.Title
+                        </h2>
+                    </div>
+
+                    <div class="stack-2 font-mono" style="padding-top:0.75rem;">
+                        <a href="tel:@telHref" class="tabular-nums" style="display:block;font-size:0.875rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;">
+                            @card.Phone
+                        </a>
+                        <p style="font-size:11px;color:var(--color-ink-mid);">@card.Hours</p>
+                        @if (!string.IsNullOrEmpty(card.Address))
+                        {
+                            <p class="break-words" style="font-size:10px;color:#6B645A;line-height:1.4;">@card.Address</p>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);padding-top:0.25rem;">
+        Numbers and hours are verified and published by your @(Model.Settings.HasBarangayName ? Model.Settings.BarangayName : "barangay") administrator.
+    </p>
+</article>

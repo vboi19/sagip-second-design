@@ -1,0 +1,92 @@
+@model SystemSettings
+
+<article id="sagip-notebook-app" class="paper-sheet paper-sheet--padded stack-6">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.FormatKicker("VAWC DESK")</p>
+            <h1 class="sheet-title">PRIVATE INCIDENT LOG</h1>
+        </div>
+        <span class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">Only on this device · never sent</span>
+    </header>
+
+    <!-- Locked / Create Passphrase View -->
+    <div id="nb-lock-section" class="stack-5 snap-section" data-reveal style="max-width:32rem;padding:1rem 0;">
+        <div class="stack-2">
+            <h2 id="nb-lock-title" class="section-heading">Choose a passphrase for this device.</h2>
+            <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-mid);line-height:1.6;">
+                Your entries are encrypted locally with AES-GCM using your passphrase. Nothing leaves this browser unless you choose to attach entries to an identified report.
+            </p>
+        </div>
+
+        <div id="nb-lock-error" class="alert-banner alert-banner--err-solid hidden stack-2">
+            <p id="nb-lock-error-text" style="font-weight:700;"></p>
+            <button type="button" id="nb-wipe-vault" class="link-underline link-underline--danger hidden" style="font-weight:700;">
+                Wipe forgotten notebook and start fresh
+            </button>
+        </div>
+
+        <form id="nb-lock-form" class="stack-4">
+            <div>
+                <label for="nb-pass" class="field-label">PASSPHRASE (STAYS ON THIS DEVICE ONLY)</label>
+                <input id="nb-pass" type="password" placeholder="Create a passphrase" class="input-line" />
+            </div>
+
+            <div class="flex-row-wrap">
+                <button type="submit" id="nb-lock-submit" class="btn-ink">CREATE NOTEBOOK →</button>
+                <span id="nb-sample-wrap">
+                    <button type="button" id="nb-load-sample" class="btn-outline">LOAD SAMPLE ENTRIES</button>
+                </span>
+            </div>
+
+            <p id="nb-sample-hint" class="font-mono" style="font-size:11px;color:#6B645A;">
+                Sample entries use passphrase <strong style="color:var(--color-ink);">sagip-demo</strong>.
+            </p>
+        </form>
+    </div>
+
+    <!-- Unlocked Two-Column Notebook Spread -->
+    <div id="nb-unlocked-section" class="hidden">
+        <div class="lg-grid-12" style="align-items:start;">
+            <!-- Left: New / Edit Entry -->
+            <form id="nb-entry-form" class="lg-col-6 stack-4">
+                <div class="flex-between">
+                    <h2 id="nb-entry-heading" class="section-heading">New entry</h2>
+                    <button type="button" id="nb-lock-btn" class="link-underline">Lock notebook</button>
+                </div>
+
+                <p id="nb-entry-error" class="font-mono hidden" style="font-size:0.75rem;font-weight:700;color:var(--color-stamp);"></p>
+
+                <div class="grid-2">
+                    <div>
+                        <label for="log-date" class="field-label">DATE</label>
+                        <input id="log-date" type="text" placeholder="e.g. Dec 2" class="input-line input-line--hand" />
+                    </div>
+                    <div>
+                        <label for="log-place" class="field-label">PLACE</label>
+                        <input id="log-place" type="text" placeholder="optional" class="input-line" style="font-size:0.78rem;" />
+                    </div>
+                </div>
+
+                <textarea id="log-desc" rows="6" placeholder="What happened, in your words..." class="ruled-notebook notebook-textarea"></textarea>
+
+                <div class="flex-row-wrap">
+                    <button type="submit" id="nb-entry-submit" class="btn-ink">SAVE ON THIS DEVICE</button>
+                    <button type="button" id="nb-export-btn" class="btn-outline">EXPORT .TXT</button>
+                    <button type="button" id="nb-entry-cancel" class="link-underline hidden">cancel</button>
+                </div>
+            </form>
+
+            <!-- Right: Earlier Entries (bounded scroll when there are many entries so mobile never breaks) -->
+            <div class="lg-col-6 stack-3" style="margin-top:0.25rem;">
+                <h2 class="section-heading">
+                    Earlier entries <span id="nb-entries-count" class="font-mono" style="font-size:0.875rem;">(0)</span>
+                </h2>
+                <div id="nb-entries-list" class="entries-list-scroll" style="border-top:1px solid var(--color-ink);"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="box-dashed-danger font-mono" style="font-size:0.75rem;line-height:1.6;">
+        <strong style="color:var(--color-stamp);">Before you close:</strong> notes are encrypted with your passphrase. In a private window they disappear when the window closes. Quick Exit can also wipe them.
+    </div>
+</article>

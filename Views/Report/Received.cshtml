@@ -1,0 +1,82 @@
+@model ReportReceivedViewModel
+@{
+    var r = Model.Result;
+    var sentStr = r.SubmittedAt.ToLocalTime().ToString("MMM dd, yyyy HH:mm");
+    var stampDate = r.SubmittedAt.ToLocalTime().ToString("MMM dd, yyyy").ToUpperInvariant();
+}
+
+<article class="paper-sheet">
+    <div class="paper-sheet--padded" style="padding-bottom:1.5rem;">
+        <header class="masthead">
+            <div class="min-w-0">
+                <p class="kicker">@Model.Settings.FormatKicker("VAWC DESK")</p>
+                <h1 class="sheet-title">REPORT RECEIVED</h1>
+            </div>
+            <span class="font-mono tabular-nums" style="font-size:0.75rem;color:var(--color-ink-mid);">Sent @sentStr</span>
+        </header>
+
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1.5rem 0 0.75rem;">
+            <div class="min-w-0 stack-3" style="max-width:32rem;">
+                <h2 class="hero-heading">Your report reached the desk.</h2>
+                <p class="font-mono" style="font-size:0.875rem;line-height:1.6;">
+                    An officer will review it.
+                    @(r.ReportType == "Anonymous"
+                        ? "Because you chose to stay anonymous, your reference code is the only way to follow up."
+                        : "Use your reference code below to check updates or withdraw contact consent anytime.")
+                    Keep the stub below.
+                </p>
+            </div>
+
+            @await Html.PartialAsync("_CircularStamp", new CircularStampModel(null, "RECEIVED", ["BARANGAY VAWC DESK", stampDate]))
+        </div>
+    </div>
+
+    <!-- Perforated Reference Stub -->
+    <div class="perforated-stub perforated-stub--bordered snap-section" data-reveal>
+        <span aria-hidden="true" class="scissor-mark">✂</span>
+        <div class="paper-sheet--padded flex-between" style="gap:1.5rem;padding-top:1.5rem;padding-bottom:1.5rem;">
+            <div class="min-w-0 stack-2">
+                <p class="kicker">REFERENCE STUB · KEEP THIS PART</p>
+                <p class="stub-code-live tabular-nums">@r.ReferenceCode</p>
+                <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);">
+                    Write it somewhere safe or memorise it. Lost codes cannot be recovered.
+                </p>
+            </div>
+
+            <div class="stack-2" style="width:100%;max-width:12rem;display:flex;flex-direction:column;">
+                <button type="button" data-copy-text="@r.ReferenceCode" data-copied-label="COPIED ✓" class="btn-outline" style="width:100%;">
+                    COPY CODE
+                </button>
+                <button type="button" id="btn-save-code-txt" data-code="@r.ReferenceCode" data-office="@r.ReceivingOffice" class="btn-outline-soft" style="width:100%;">
+                    SAVE .TXT
+                </button>
+                <a asp-controller="Status" asp-action="Index" asp-route-code="@r.ReferenceCode" class="btn-ink" style="width:100%;">
+                    CHECK STATUS →
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3-Column Bottom Guidance -->
+    <div class="paper-sheet--padded stack-5" style="padding-top:1.75rem;padding-bottom:1.75rem;">
+        @if (r.EmailSentNeutral)
+        {
+            <div class="box-stub font-mono" style="border-width:1px;font-size:0.75rem;">
+                <strong>Neutral email sent:</strong> Your code was sent from &ldquo;Community Notice&rdquo; with subject &ldquo;Your inquiry reference&rdquo; — without mentioning abuse or SAGIP.
+            </div>
+        }
+
+        @if (!r.IsRA9262Pathway)
+        {
+            <div class="box-dashed font-mono" style="font-size:0.75rem;">
+                <strong>Non-RA 9262 guidance:</strong> The barangay desk recorded your report. You may also contact the Social Welfare Office (C/MSWDO), PNP Women &amp; Children Protection Desk, or Barangay Lupong Tagapamayapa.
+            </div>
+        }
+
+        <div class="md-grid-3 font-mono" style="font-size:0.75rem;line-height:1.65;">
+            <p><strong>What happens next.</strong> A desk officer reviews it. Staff are alerted if a report waits more than 24 hours.</p>
+            <p><strong>If you are in danger.</strong> Don&apos;t wait for the desk. Call 911.</p>
+            <p><strong>Leave no trace.</strong> Close this tab, or press Esc to leave right away.</p>
+        </div>
+    </div>
+</article>

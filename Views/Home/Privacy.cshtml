@@ -1,0 +1,114 @@
+@model PrivacyNoticeViewModel
+@{
+    var points = new[]
+    {
+        "We ask only for what is needed to route your report safely.",
+        "No third-party analytics, trackers, or external scripts. We do not record your IP address or browser user-agent.",
+        "Sensitive details are encrypted. Only authorized barangay VAWC desk officers can read your report.",
+        "You decide what to share, and you can leave immediately at any time with Quick Exit (ESC).",
+    };
+}
+
+<article class="paper-sheet paper-sheet--padded stack-6">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.Settings.FormatKicker("DATA PRIVACY ACT (RA 10173)")</p>
+            <h1 class="sheet-title">PRIVACY NOTICE · HOW YOUR INFORMATION IS HANDLED</h1>
+        </div>
+        <span class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">Before you begin</span>
+    </header>
+
+    @if (TempData["Error"] is string err)
+    {
+        <div role="alert" class="alert-banner alert-banner--err-solid">@err</div>
+    }
+
+    <div class="snap-section pace-stage pace-stage--medium stack-5" data-reveal>
+        <p class="font-mono" style="font-size:0.875rem;line-height:1.65;">
+            SAGIP is a confidential support tool, not an emergency service. Please review these commitments before submitting a report.
+        </p>
+
+        <ol style="list-style:none;padding:0;border-top:1px solid var(--color-ink);border-bottom:1px solid var(--color-ink);" class="font-mono">
+            @for (var i = 0; i < points.Length; i++)
+            {
+                <li style="padding:0.9rem 0;@(i > 0 ? "border-top:1px solid var(--color-rule-soft);" : "")display:flex;align-items:flex-start;gap:1rem;font-size:0.84rem;line-height:1.6;">
+                    <span class="tabular-nums" style="font-weight:700;color:var(--color-ink-muted);">0@(i + 1).</span>
+                    <span>@points[i]</span>
+                </li>
+            }
+        </ol>
+    </div>
+
+    <div class="md-grid-2 font-mono snap-section pace-divider" style="font-size:0.75rem;padding-top:1.5rem;" data-reveal>
+        <div class="box-stub stack-2" style="border-width:1px;">
+            <p class="kicker" style="font-weight:700;">DATA PROTECTION OFFICER</p>
+            <p style="font-size:0.875rem;font-weight:700;">@Model.Settings.DpoName</p>
+            <p style="color:var(--color-ink-mid);" class="break-words">@Model.Settings.DpoContact</p>
+        </div>
+
+        <div class="box-dashed-danger stack-2" style="border-width:1px;">
+            <p class="kicker" style="color:var(--color-stamp);font-weight:700;">SAFETY CHECK</p>
+            <p style="line-height:1.6;">
+                Quick Exit leaves this site right away, but does not erase browser history. Use a private window if someone checks your device.
+            </p>
+        </div>
+    </div>
+
+    <div id="full-privacy-notice" class="box-stub stack-2 hidden font-mono" style="border:1px solid var(--color-rule-soft);font-size:0.75rem;line-height:1.65;">
+        <p style="font-weight:700;text-transform:uppercase;">Full RA 10173 Data Privacy Summary</p>
+        <p>
+            Under the Data Privacy Act of 2012 (Republic Act No. 10173), you retain full rights over your personal data, including the right to withdraw consent for contact at any time using your report’s 12-character reference code.
+        </p>
+        <p>
+            Administrators manage staff accounts and support directory contacts only and are technically blocked from viewing case narratives or reporter identities. Closed case records follow a @Model.Settings.RetentionYears-year retention policy.
+        </p>
+    </div>
+
+    <form asp-controller="Home" asp-action="AcknowledgePrivacy" method="post" class="stack-5 snap-section" style="padding-top:1.25rem;" data-reveal>
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="thirdParty" value="@(Model.ThirdParty ? "true" : "false")" />
+
+        <label data-paper-check-toggle="privacy-accept-cb" class="box-stub" style="display:flex;align-items:center;gap:1rem;cursor:pointer;">
+            <input id="privacy-accept-cb" type="checkbox" name="accepted" value="true" checked="@Model.PrivacyAcknowledged" class="sr-only" />
+            @await Html.PartialAsync("_PaperCheckbox", (Model.PrivacyAcknowledged, false))
+            <span class="font-mono" style="font-size:0.875rem;font-weight:700;">
+                I have read the privacy notice (RA 10173).
+            </span>
+        </label>
+
+        <div class="flex-between" style="padding-top:0.85rem;border-top:1.5px solid var(--color-ink);">
+            <div class="flex-row-wrap" style="gap:1.25rem;">
+                <a asp-controller="Home" asp-action="Index" class="link-underline">← Back to Home</a>
+                <button type="button" id="toggle-full-notice" class="link-underline link-underline--ink">Read full notice</button>
+            </div>
+
+            @if (Model.ProceedToReport)
+            {
+                <button type="submit" id="privacy-continue-btn" class="btn-ink @(Model.PrivacyAcknowledged ? "" : "btn-disabled")" disabled="@(!Model.PrivacyAcknowledged)">
+                    ACCEPT &amp; CONTINUE TO REPORT →
+                </button>
+            }
+        </div>
+    </form>
+</article>
+
+@section Scripts {
+<script>
+    (function () {
+        const cb = document.getElementById('privacy-accept-cb');
+        const btn = document.getElementById('privacy-continue-btn');
+        if (cb && btn) {
+            cb.addEventListener('change', () => {
+                btn.disabled = !cb.checked;
+                btn.classList.toggle('btn-disabled', !cb.checked);
+            });
+        }
+        const toggleBtn = document.getElementById('toggle-full-notice');
+        const box = document.getElementById('full-privacy-notice');
+        toggleBtn?.addEventListener('click', () => {
+            const hidden = box.classList.toggle('hidden');
+            toggleBtn.textContent = hidden ? 'Read full notice' : 'Hide full notice';
+        });
+    })();
+</script>
+}

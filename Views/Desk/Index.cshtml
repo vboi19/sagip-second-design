@@ -1,0 +1,179 @@
+@model DeskWorkspaceViewModel
+@{
+    Layout = "_StaffLayout";
+    var todayFormatted = DateTime.Now.ToString("MMM dd, yyyy");
+    var filterTabs = new (string Id, string Label)[]
+    {
+        ("all", "All cases"),
+        ("mine", "Assigned to me"),
+        ("unassigned", "Unassigned"),
+        ("idle", $"Idle over {Model.Settings.AlertThresholdHours}h ({Model.IdleOverThresholdCount})"),
+        ("closed", "Closed"),
+        ("stats", "Statistics"),
+        ("contacts", "Contacts"),
+    };
+}
+
+<article class="paper-sheet paper-sheet--padded stack-6">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.Settings.FormatKicker("VAWC DESK")</p>
+            <h1 class="sheet-title">REGISTRY · CASE LOGBOOK</h1>
+        </div>
+        <span class="font-mono tabular-nums" style="font-size:0.75rem;color:var(--color-ink-muted);">@todayFormatted</span>
+    </header>
+
+    @if (!string.IsNullOrEmpty(Model.FeedbackText))
+    {
+        <div role="alert" class="alert-banner @(Model.FeedbackType == "ok" ? "alert-banner--ok" : "alert-banner--err")">
+            @Model.FeedbackText
+        </div>
+    }
+
+    <!-- 4 Crisp Bordered KPI Boxes -->
+    <div class="grid-kpi-4">
+        @foreach (var kpi in new (int Val, string Label)[]
+        {
+            (Model.OpenCasesCount, "cases on file"),
+            (Model.UnderAssessmentCount, "under assessment"),
+            (Model.BpoIssuedCount, "BPOs issued"),
+            (Model.UnassignedCount, "unassigned"),
+        })
+        {
+            <div class="box-solid" style="padding:0.9rem 1rem;">
+                <p class="font-typewriter tabular-nums" style="font-size:2rem;line-height:1;">@kpi.Val</p>
+                <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);margin-top:0.3rem;">@kpi.Label</p>
+            </div>
+        }
+    </div>
+
+    <!-- Filter Strip + Underlined Search -->
+    <div class="flex-between" style="align-items:flex-end;padding-top:0.25rem;">
+        <div class="filter-pills">
+            @foreach (var btn in filterTabs)
+            {
+                <a asp-controller="Desk" asp-action="Index" asp-route-filter="@btn.Id" asp-route-search="@Model.SearchQuery"
+                   class="filter-pill @(Model.FilterTab == btn.Id ? "is-active" : "")">
+                    @btn.Label
+                </a>
+            }
+        </div>
+
+        @if (Model.FilterTab != "stats" && Model.FilterTab != "contacts")
+        {
+            <form asp-controller="Desk" asp-action="Index" method="get" style="display:flex;align-items:center;gap:0.5rem;width:100%;max-width:15rem;">
+                <input type="hidden" name="filter" value="@Model.FilterTab" />
+                <input type="search" name="search" value="@Model.SearchQuery" placeholder="Filter case no. or ref..." class="input-line input-line--soft" style="font-size:0.75rem;padding:0.25rem 0;" />
+                <button type="submit" class="link-underline" style="font-size:0.7rem;white-space:nowrap;">Go</button>
+            </form>
+        }
+    </div>
+
+    <!-- Conditional Content: Statistics, Directory, or Case Queue -->
+    @if (Model.FilterTab == "stats" && Model.Stats != null)
+    {
+        @await Html.PartialAsync("_AnonymizedStatsPanel", Model.Stats)
+    }
+    else if (Model.FilterTab == "contacts" && Model.Contacts != null)
+    {
+        @await Html.PartialAsync("_SupportContactsContent", Model.Contacts)
+    }
+    else
+    {
+        <div class="stack-3">
+            <!-- Desktop Ruled Ledger Table (>= 768px) -->
+            <div class="ledger-table-wrap">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th>CASE NO.</th>
+                            <th>REFERENCE</th>
+                            <th>RECEIVED</th>
+                            <th>URGENCY</th>
+                            <th>STATUS</th>
+                            <th>OFFICER</th>
+                            <th style="text-align:right;">IDLE</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Queue.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="7" style="padding:2rem;text-align:center;color:var(--color-ink-muted);">
+                                    No cases match this view.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var row in Model.Queue)
+                            {
+                                var caseUrl = Url.Action("CaseFile", "Desk", new { id = row.Case.CaseId });
+                                <tr class="@(row.IsIdleAlert ? "is-alert" : "")" style="cursor:pointer;" onclick="window.location.href='@caseUrl'">
+                                    <td class="tabular-nums" style="font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap;">
+                                        <a href="@caseUrl">@row.Case.CaseNumber</a>
+                                    </td>
+                                    <td class="tabular-nums" style="color:var(--color-ink-mid);white-space:nowrap;">@row.ReferenceCode</td>
+                                    <td class="tabular-nums" style="color:var(--color-ink-mid);white-space:nowrap;">@row.Case.CreatedAt.ToLocalTime().ToString("MMM dd")</td>
+                                    <td style="white-space:nowrap;">@await Html.PartialAsync("_UrgencyStamp", row.Case.Urgency)</td>
+                                    <td style="white-space:nowrap;">@row.Case.Status</td>
+                                    <td style="color:var(--color-ink-mid);white-space:nowrap;">
+                                        @if (!string.IsNullOrEmpty(row.AssignedOfficerName))
+                                        {
+                                            @row.AssignedOfficerName
+                                        }
+                                        else
+                                        {
+                                            <span style="font-style:italic;color:var(--color-rule);">Unassigned</span>
+                                        }
+                                    </td>
+                                    <td class="tabular-nums" style="text-align:right;white-space:nowrap;@(row.IsIdleAlert ? "font-weight:700;color:var(--color-stamp);" : "color:var(--color-ink-muted);")">
+                                        @row.IdleDisplay
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Stacked Ledger Cards (< 768px — handles unlimited items without breaking layout) -->
+            <div class="mobile-ledger-cards">
+                @if (Model.Queue.Count == 0)
+                {
+                    <p class="font-mono" style="padding:1.5rem 0;text-align:center;font-size:0.75rem;color:var(--color-ink-muted);">
+                        No cases match this view.
+                    </p>
+                }
+                else
+                {
+                    foreach (var row in Model.Queue)
+                    {
+                        var caseUrl = Url.Action("CaseFile", "Desk", new { id = row.Case.CaseId });
+                        <a href="@caseUrl" class="mobile-ledger-card @(row.IsIdleAlert ? "is-alert" : "")">
+                            <div class="mobile-ledger-card__top">
+                                <span class="tabular-nums" style="font-weight:700;text-decoration:underline;text-underline-offset:2px;">@row.Case.CaseNumber</span>
+                                @await Html.PartialAsync("_UrgencyStamp", row.Case.Urgency)
+                            </div>
+                            <div class="mobile-ledger-card__meta">
+                                <div><span class="kicker">REF:</span> <span class="tabular-nums">@row.ReferenceCode</span></div>
+                                <div><span class="kicker">STATUS:</span> <strong>@row.Case.Status</strong></div>
+                                <div><span class="kicker">OFFICER:</span> @(row.AssignedOfficerName ?? "Unassigned")</div>
+                                <div>
+                                    <span class="kicker">IDLE:</span>
+                                    <span class="tabular-nums" style="@(row.IsIdleAlert ? "font-weight:700;color:var(--color-stamp);" : "")">
+                                        @row.IdleDisplay · @row.Case.CreatedAt.ToLocalTime().ToString("MMM dd")
+                                    </span>
+                                </div>
+                            </div>
+                        </a>
+                    }
+                }
+            </div>
+
+            <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);">
+                Rows highlighted in red are idle past the @Model.Settings.AlertThresholdHours-hour alert. Click any case number to open its case file.
+            </p>
+        </div>
+    }
+</article>

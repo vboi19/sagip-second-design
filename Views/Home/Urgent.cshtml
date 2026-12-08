@@ -1,0 +1,68 @@
+@model UrgentDangerViewModel
+@{
+    Layout = "_UrgentLayout";
+    var isFil = Model.Language == SagipConstants.LanguageFil;
+    string TelClean(string raw) => new string(raw.Where(c => char.IsDigit(c) || c == '+').ToArray());
+}
+
+<article class="paper-sheet paper-sheet--urgent">
+    <div class="urgent-bar">
+        <a asp-controller="Home" asp-action="Index" style="text-decoration:underline;text-underline-offset:4px;">← @(isFil ? "bumalik" : "back")</a>
+        <span style="font-weight:700;text-transform:uppercase;letter-spacing:0.14em;">@(isFil ? "AGARANG TULONG · TUMAWAG NGAYON" : "EMERGENCY HELP · CALL NOW")</span>
+    </div>
+
+    <div class="paper-sheet--padded stack-6">
+        <h1 class="hero-heading">
+            @(isFil ? "Kung nasa panganib ka, tumawag ngayon." : "If you are in danger, call now.")
+        </h1>
+
+        <a href="tel:911" class="urgent-911-box">
+            <p class="font-mono" style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:var(--color-stamp);">
+                EMERGENCY
+            </p>
+            <div class="flex-between" style="margin-top:0.25rem;">
+                <span class="font-mono tabular-nums" style="font-size:3.25rem;font-weight:700;color:var(--color-stamp);line-height:1;">
+                    911
+                </span>
+                <span class="font-mono" style="font-size:0.875rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-stamp);">
+                    CALL →
+                </span>
+            </div>
+        </a>
+
+        <div class="font-mono" style="border-top:1px solid var(--color-ink);font-size:0.875rem;">
+            <div class="flex-between" style="padding:1rem 0;border-bottom:1px solid var(--color-ink);">
+                <span>Barangay VAWC Desk</span>
+                <a href="tel:@TelClean(Model.DeskPhone)" class="tabular-nums" style="font-weight:700;text-decoration:underline;">
+                    @Model.DeskPhone
+                </a>
+            </div>
+            <div class="flex-between" style="padding:1rem 0;border-bottom:1px solid var(--color-ink);">
+                <span>PNP Women &amp; Children</span>
+                <a href="tel:@TelClean(Model.PolicePhone)" class="tabular-nums" style="font-weight:700;text-decoration:underline;">
+                    @Model.PolicePhone
+                </a>
+            </div>
+            <div class="flex-between" style="padding:1rem 0;border-bottom:1px solid var(--color-ink);">
+                <span>Social Welfare (C/MSWDO)</span>
+                <a href="tel:@TelClean(Model.SocialPhone)" class="tabular-nums" style="font-weight:700;text-decoration:underline;">
+                    @Model.SocialPhone
+                </a>
+            </div>
+        </div>
+
+        <div class="stack-3 font-mono" style="font-size:0.875rem;line-height:1.6;">
+            <p>
+                <strong>If you can&apos;t talk safely:</strong> go to a neighbour, a sari-sari store or any public place, and ask them to call for you.
+            </p>
+            <p style="font-size:0.75rem;color:#6B645A;">
+                No pictures on this page, on purpose. Numbers are set by your barangay@(Model.Settings.HasBarangayName ? $" ({Model.Settings.BarangayName})" : "").
+            </p>
+        </div>
+
+        <div class="flex-between" style="padding-top:0.75rem;border-top:1px solid var(--color-rule-soft);font-size:0.75rem;">
+            <a asp-controller="Home" asp-action="Contacts" class="link-underline link-underline--ink">@(isFil ? "Tingnan ang lahat ng Support Contacts →" : "View all Support Contacts →")</a>
+            <a asp-controller="Home" asp-action="Index" class="link-underline">@(isFil ? "Bumalik sa Tahanan" : "Return to Home")</a>
+        </div>
+    </div>
+</article>

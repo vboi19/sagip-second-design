@@ -1,0 +1,364 @@
+@model StaffAuthViewModel
+@{
+    var subHeaderLabel = Model.SubView switch
+    {
+        "mfa" => "Second verification step · Required",
+        "enroll" => "First sign-in · Authenticator setup",
+        "forgot" => "Account recovery",
+        "forgot-sent" => "Neutral confirmation",
+        "reset" => "Single-use password reset",
+        "reset-expired" => "Link invalid or expired",
+        "reset-done" => "Password updated",
+        "setup" => "Invitation · One-time setup",
+        "expired" => "Session ended · Inactivity timeout",
+        _ => "Authorised personnel only",
+    };
+}
+
+<article class="paper-sheet paper-sheet--padded stack-6">
+    <header class="masthead">
+        <div class="min-w-0">
+            <p class="kicker">@Model.Settings.FormatKicker("VAWC DESK")</p>
+            <h1 class="sheet-title">LOGBOOK · STAFF SIGN-IN</h1>
+        </div>
+        <span class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">@subHeaderLabel</span>
+    </header>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div role="alert" class="alert-banner alert-banner--err">@Model.ErrorMessage</div>
+    }
+
+    @if (!string.IsNullOrEmpty(Model.NoticeMessage))
+    {
+        <div class="alert-banner alert-banner--ok">@Model.NoticeMessage</div>
+    }
+
+    @* MAIN SIGN-IN VIEW *@
+    @if (Model.SubView == "login")
+    {
+        <div class="stack-7">
+            <div class="lg-grid-12" style="align-items:start;">
+                <form asp-controller="StaffAuth" asp-action="Step1" method="post" class="lg-col-7 stack-5">
+                    @Html.AntiForgeryToken()
+                    <h2 class="section-heading">Sign in to the desk.</h2>
+
+                    <div>
+                        <label for="staff-email" class="field-label">WORK EMAIL</label>
+                        <input id="staff-email" name="email" type="email" required value="@Model.Email" class="input-line" />
+                    </div>
+
+                    <div>
+                        <label for="staff-pass" class="field-label">PASSWORD</label>
+                        <input id="staff-pass" name="password" type="password" required value="@Model.Password" class="input-line" />
+                    </div>
+
+                    <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);">
+                        Next step: 6-digit one-time verification code (mandatory for all staff).
+                    </p>
+
+                    <div class="flex-row-wrap" style="gap:1.25rem;padding-top:0.25rem;">
+                        <button type="submit" class="btn-ink">SIGN IN →</button>
+                        <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="forgot" class="link-underline">
+                            Forgot password
+                        </a>
+                    </div>
+                </form>
+
+                <!-- Dashed DEMO ONLY · ONE-CLICK SIGN-IN -->
+                <aside class="lg-col-5 box-dashed stack-4">
+                    <div>
+                        <p class="kicker" style="font-weight:700;">DEMO ONLY · ONE-CLICK SIGN-IN</p>
+                        <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);margin-top:0.25rem;line-height:1.5;">
+                            Skip password &amp; OTP to inspect each role workspace immediately.
+                        </p>
+                    </div>
+
+                    <div style="border-top:1px solid var(--color-rule-soft);border-bottom:1px solid var(--color-rule-soft);">
+                        @for (var i = 0; i < Model.DemoAccounts.Count; i++)
+                        {
+                            var acc = Model.DemoAccounts[i];
+                            <div class="flex-between" style="padding:0.75rem 0;@(i > 0 ? "border-top:1px solid var(--color-rule-soft);" : "")">
+                                <div class="min-w-0">
+                                    <p class="font-mono break-words" style="font-size:0.75rem;font-weight:700;">@acc.FullName</p>
+                                    <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);">
+                                        @(acc.Role == SagipConstants.RoleDeskOfficer ? "Desk Officer" : "Administrator")
+                                    </p>
+                                </div>
+                                <form asp-controller="StaffAuth" asp-action="QuickDemoLogin" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="email" value="@acc.Email" />
+                                    <button type="submit" class="btn-outline" style="padding:0.35rem 0.75rem;font-size:11px;">SIGN IN</button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="flex-row-wrap font-mono" style="font-size:11px;gap:0.4rem 1rem;">
+                        <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="setup" class="link-underline link-underline--pen">Have a setup token?</a>
+                        <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="enroll" class="link-underline">Authenticator setup</a>
+                        <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="expired" class="link-underline">Session ended screen</a>
+                    </div>
+                </aside>
+            </div>
+
+            <div class="flex-between font-mono" style="padding-top:1rem;border-top:1px solid var(--color-rule-soft);font-size:11px;color:var(--color-ink-muted);">
+                <p>Every sign-in is recorded in the audit log. Administrators cannot open case files.</p>
+                <a asp-controller="Home" asp-action="Index" class="link-underline link-underline--ink">← Return to Home</a>
+            </div>
+        </div>
+    }
+
+    @* SESSION ENDED VIEW *@
+    @if (Model.SubView == "expired")
+    {
+        <div class="stack-5" style="max-width:36rem;">
+            <h2 class="section-heading">Your session has ended.</h2>
+            <div class="alert-banner alert-banner--err stack-2">
+                <p style="text-transform:uppercase;letter-spacing:0.06em;">PROTECTED WORKSPACE CLEARED</p>
+                <p style="font-weight:400;color:#7D1A14;">
+                    @(Model.SessionExpiredReason ?? "Your session ended after inactivity to protect case privacy.")
+                    No case narratives, reporter identities, or previous screen previews are kept visible while signed out.
+                </p>
+            </div>
+            <div class="flex-row-wrap">
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="login" class="btn-ink">SIGN IN AGAIN →</a>
+                <a asp-controller="Home" asp-action="Index" class="btn-outline">RETURN TO HOME</a>
+            </div>
+        </div>
+    }
+
+    @* MFA STEP 2 *@
+    @if (Model.SubView == "mfa" && Model.PendingMfaUser != null)
+    {
+        <form asp-controller="StaffAuth" asp-action="Step2" method="post" class="stack-5" style="max-width:32rem;">
+            @Html.AntiForgeryToken()
+            <h2 class="section-heading">Enter one-time code.</h2>
+
+            <div class="box-stub font-mono stack-2" style="font-size:0.75rem;line-height:1.55;">
+                <p style="font-weight:700;">Signing in as @Model.PendingMfaUser.FullName (@Model.PendingMfaUser.Role)</p>
+                <p style="color:var(--color-ink-mid);">
+                    Second verification via <strong>@Model.PendingMfaUser.MfaMethod</strong> is required and cannot be bypassed. Enter any 6-digit code (e.g. <strong>482910</strong>).
+                </p>
+            </div>
+
+            <div class="stack-2">
+                <label for="mfa-code" class="field-label">6-DIGIT ONE-TIME CODE</label>
+                <div class="flex-row-wrap">
+                    <input id="mfa-code" name="mfaCode" type="text" maxlength="6" placeholder="000000"
+                           class="tabular-nums"
+                           style="width:11rem;border:1.5px solid var(--color-ink);background:var(--color-paper);padding:0.55rem 0.75rem;font-family:var(--font-mono);font-size:1.1rem;font-weight:700;letter-spacing:0.35em;text-align:center;" />
+                    <button type="button" onclick="document.getElementById('mfa-code').value='482910'" class="btn-outline-soft" style="padding:0.65rem 0.9rem;">
+                        FILL SAMPLE CODE
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-between" style="padding-top:0.5rem;">
+                <button type="submit" formaction="@Url.Action("CancelPending", "StaffAuth")" class="link-underline">← Use another account</button>
+                <button type="submit" class="btn-ink">VERIFY &amp; SIGN IN →</button>
+            </div>
+        </form>
+    }
+
+    @* AUTHENTICATOR ENROLLMENT *@
+    @if (Model.SubView == "enroll")
+    {
+        <form asp-controller="StaffAuth" asp-action="Enroll" method="post" class="stack-5" style="max-width:36rem;">
+            @Html.AntiForgeryToken()
+            <h2 class="section-heading">First sign-in? Set up verification.</h2>
+
+            <div class="alert-banner alert-banner--err stack-2">
+                <p style="text-transform:uppercase;letter-spacing:0.06em;">NO ACCESS BEFORE ENROLLMENT</p>
+                <p style="font-weight:400;color:#7D1A14;">
+                    Administrators and newly activated staff must finish enrolling an authenticator app before entering any logbook.
+                </p>
+            </div>
+
+            <ol class="box-stub stack-3 font-mono" style="list-style:none;font-size:0.75rem;line-height:1.6;">
+                <li><strong>1.</strong> Open an authenticator app on your work device (Google Authenticator, Aegis, or Microsoft Authenticator).</li>
+                <li>
+                    <strong>2.</strong> Add this time-based (TOTP) setup key:
+                    <div class="box-solid flex-between" style="border-width:1px;margin-top:0.5rem;padding:0.75rem;">
+                        <div>
+                            <span class="kicker" style="display:block;">SETUP KEY</span>
+                            <span id="enroll-key-display" class="font-mono" style="font-size:0.875rem;font-weight:700;letter-spacing:0.08em;">•••• •••• •••• •PXP</span>
+                        </div>
+                        <div class="flex-row-wrap">
+                            <button type="button" id="enroll-reveal-btn" class="btn-outline-soft" style="padding:0.25rem 0.65rem;">REVEAL</button>
+                            <button type="button" data-copy-text="@SagipConstants.SampleSetupKey.Replace(" ", "")" data-copied-label="COPIED" class="btn-outline" style="padding:0.25rem 0.65rem;font-size:11px;">COPY</button>
+                        </div>
+                    </div>
+                </li>
+                <li><strong>3.</strong> Confirm the 6-digit code generated by your app below.</li>
+            </ol>
+
+            <div class="stack-2">
+                <label for="enroll-code" class="field-label">6-DIGIT AUTHENTICATOR CODE</label>
+                <div class="flex-row-wrap">
+                    <input id="enroll-code" name="enrollCode" type="text" maxlength="6" placeholder="000000"
+                           class="tabular-nums"
+                           style="width:11rem;border:1.5px solid var(--color-ink);background:var(--color-paper);padding:0.5rem 0.75rem;font-family:var(--font-mono);font-size:1rem;font-weight:700;letter-spacing:0.35em;text-align:center;" />
+                    <button type="button" onclick="document.getElementById('enroll-code').value='731904'" class="btn-outline-soft" style="padding:0.55rem 0.9rem;">
+                        FILL SAMPLE CODE
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-between" style="padding-top:0.5rem;">
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="login" class="link-underline">← Back to sign-in</a>
+                <button type="submit" class="btn-ink">CONFIRM AUTHENTICATOR →</button>
+            </div>
+        </form>
+    }
+
+    @* FORGOT PASSWORD *@
+    @if (Model.SubView == "forgot")
+    {
+        <form asp-controller="StaffAuth" asp-action="Forgot" method="post" class="stack-5" style="max-width:32rem;">
+            @Html.AntiForgeryToken()
+            <h2 class="section-heading">Forgot your password?</h2>
+            <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-mid);line-height:1.6;">
+                Enter your work email address. If an active account matches, a single-use reset link valid for 1 hour will be prepared.
+            </p>
+            <div>
+                <label for="forgot-email" class="field-label">WORK EMAIL</label>
+                <input id="forgot-email" name="forgotEmail" type="email" required value="@Model.ForgotEmail" placeholder="name@barangay.gov.ph" class="input-line" />
+            </div>
+            <div class="flex-between" style="padding-top:0.5rem;">
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="login" class="link-underline">← Back to sign-in</a>
+                <button type="submit" class="btn-ink">SEND RESET LINK →</button>
+            </div>
+        </form>
+    }
+
+    @* FORGOT SENT *@
+    @if (Model.SubView == "forgot-sent")
+    {
+        <div class="stack-5" style="max-width:36rem;">
+            <h2 class="section-heading">Check your email.</h2>
+            <div class="box-stub stack-2 font-mono" style="font-size:0.75rem;line-height:1.6;">
+                <p style="font-weight:700;text-transform:uppercase;letter-spacing:0.06em;">RESET INSTRUCTIONS PREPARED</p>
+                <p>
+                    If <strong>@Model.ForgotEmail</strong> belongs to an active SAGIP staff account, a single-use reset link valid for 1 hour has been sent.
+                </p>
+                <p style="color:var(--color-ink-muted);">No account existence or role details are disclosed on this screen.</p>
+            </div>
+            <div class="flex-between">
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="login" class="link-underline">← Back to sign-in</a>
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="reset" class="btn-ink">CHOOSE NEW PASSWORD →</a>
+            </div>
+        </div>
+    }
+
+    @* RESET PASSWORD *@
+    @if (Model.SubView == "reset")
+    {
+        <form asp-controller="StaffAuth" asp-action="ResetPassword" method="post" class="stack-5" style="max-width:32rem;">
+            @Html.AntiForgeryToken()
+            <h2 class="section-heading">Choose a new password.</h2>
+            <div>
+                <div class="flex-between">
+                    <label for="reset-token" class="field-label">SINGLE-USE RESET TOKEN</label>
+                    <button type="button" id="toggle-expired-token" class="link-underline link-underline--danger" style="font-size:11px;">Simulate expired link</button>
+                </div>
+                <input id="reset-token" name="resetToken" type="text" value="@Model.ResetToken" class="input-line" />
+            </div>
+            <div>
+                <label for="reset-new-pw" class="field-label">NEW PASSWORD (MIN. 8 CHARACTERS)</label>
+                <input id="reset-new-pw" name="resetPassword" type="password" required class="input-line" />
+            </div>
+            <div>
+                <label for="reset-confirm-pw" class="field-label">CONFIRM NEW PASSWORD</label>
+                <input id="reset-confirm-pw" name="resetConfirm" type="password" required class="input-line" />
+            </div>
+            <div class="flex-between" style="padding-top:0.5rem;">
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="login" class="link-underline">← Back to sign-in</a>
+                <button type="submit" class="btn-ink">SAVE NEW PASSWORD →</button>
+            </div>
+        </form>
+    }
+
+    @* RESET EXPIRED *@
+    @if (Model.SubView == "reset-expired")
+    {
+        <div class="stack-5" style="max-width:36rem;">
+            <h2 class="section-heading">This link is no longer valid.</h2>
+            <div class="alert-banner alert-banner--err stack-2">
+                <p style="text-transform:uppercase;letter-spacing:0.06em;">SINGLE-USE RESET LINK REJECTED</p>
+                <p style="font-weight:400;color:#7D1A14;">
+                    This password reset link has expired or has already been used. Request a fresh link to reset your password safely.
+                </p>
+            </div>
+            <div class="flex-row-wrap">
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="forgot" class="btn-ink">REQUEST NEW LINK</a>
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="login" class="btn-outline">BACK TO SIGN-IN</a>
+            </div>
+        </div>
+    }
+
+    @* RESET DONE *@
+    @if (Model.SubView == "reset-done")
+    {
+        <div class="stack-5" style="max-width:36rem;">
+            <h2 class="section-heading">Password updated.</h2>
+            <div class="box-stub font-mono" style="font-size:0.75rem;line-height:1.6;">
+                Your staff password has been updated and recorded in the security audit log. Sign in with your work email, new password, and 6-digit verification code.
+            </div>
+            <div>
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="login" class="btn-ink">RETURN TO SIGN-IN →</a>
+            </div>
+        </div>
+    }
+
+    @* COMPLETE INVITATION SETUP *@
+    @if (Model.SubView == "setup")
+    {
+        <form asp-controller="StaffAuth" asp-action="CompleteSetup" method="post" class="stack-5" style="max-width:32rem;">
+            @Html.AntiForgeryToken()
+            <h2 class="section-heading">Complete account setup.</h2>
+            <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-mid);line-height:1.6;">
+                Paste the one-time setup token provided by your administrator (e.g. <strong style="color:var(--color-ink);">SAGIP-INVITE-0912</strong> for Josefa Lim), set your password, and enroll your authenticator app.
+            </p>
+            <div>
+                <label for="setup-token" class="field-label">ONE-TIME SETUP TOKEN</label>
+                <input id="setup-token" name="setupTokenInput" type="text" value="@Model.SetupTokenInput" placeholder="SAGIP-INVITE-0912" class="input-line" />
+            </div>
+            <div>
+                <label for="new-pass" class="field-label">CHOOSE PASSWORD (MIN. 8 CHARACTERS)</label>
+                <input id="new-pass" name="setupPassword" type="password" value="staff-secure-2026" class="input-line" />
+            </div>
+            <div class="flex-between" style="padding-top:0.5rem;">
+                <a asp-controller="StaffAuth" asp-action="Index" asp-route-subView="login" class="link-underline">← Back to sign-in</a>
+                <button type="submit" class="btn-ink">ACTIVATE &amp; ENROLL →</button>
+            </div>
+        </form>
+    }
+</article>
+
+@section Scripts {
+<script>
+    (function () {
+        const revealBtn = document.getElementById('enroll-reveal-btn');
+        const keyDisplay = document.getElementById('enroll-key-display');
+        if (revealBtn && keyDisplay) {
+            let shown = false;
+            revealBtn.addEventListener('click', () => {
+                shown = !shown;
+                keyDisplay.textContent = shown ? '@SagipConstants.SampleSetupKey' : '•••• •••• •••• •PXP';
+                revealBtn.textContent = shown ? 'HIDE' : 'REVEAL';
+            });
+        }
+        const toggleExpired = document.getElementById('toggle-expired-token');
+        const tokenInput = document.getElementById('reset-token');
+        if (toggleExpired && tokenInput) {
+            const validToken = tokenInput.value || 'SAGIP-RESET-2026';
+            toggleExpired.addEventListener('click', () => {
+                const isExp = tokenInput.value === 'EXPIRED';
+                tokenInput.value = isExp ? validToken : 'EXPIRED';
+                toggleExpired.textContent = isExp ? 'Simulate expired link' : 'Use valid token';
+            });
+        }
+    })();
+</script>
+}

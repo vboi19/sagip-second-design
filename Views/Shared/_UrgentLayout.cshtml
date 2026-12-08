@@ -1,0 +1,51 @@
+@{
+    var lang = ViewData["Language"] as string ?? SagipConstants.LanguageEn;
+}
+<!DOCTYPE html>
+<html lang="@lang">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Emergency Help — SAGIP</title>
+    <link rel="stylesheet" href="~/css/sagip.css" asp-append-version="true" />
+</head>
+<body data-public-page="true">
+    <div class="sagip-shell">
+        <div class="sagip-container">
+            <main class="sagip-main">
+                @RenderBody()
+            </main>
+        </div>
+
+        <div class="mobile-quick-exit-bar">
+            <button type="button" data-quick-exit-trigger class="mobile-quick-exit-btn">
+                QUICK EXIT
+            </button>
+        </div>
+
+        <form id="sagip-quick-exit-form" asp-controller="Home" asp-action="QuickExit" method="post" class="hidden">
+            @Html.AntiForgeryToken()
+        </form>
+
+        <div id="sagip-quick-exit-modal" class="modal-backdrop modal-backdrop--white hidden" role="dialog" aria-modal="true" aria-labelledby="quick-exit-heading">
+            <div class="modal-card stack-5">
+                <div class="stack-2">
+                    <p class="kicker" style="color:var(--color-stamp);font-weight:700;">QUICK EXIT · ESC</p>
+                    <h2 id="quick-exit-heading" class="section-heading">Leaving safely</h2>
+                    <p style="color:var(--color-ink-mid);line-height:1.6;">
+                        Your session and unsaved form entries have been cleared. You also have an encrypted private notebook saved on this browser. Would you like to keep it or wipe it?
+                    </p>
+                </div>
+                <div class="stack-2" style="display:flex;flex-direction:column;">
+                    <button type="button" id="qe-keep-exit" class="btn-ink" style="width:100%;">Keep notebook &amp; open neutral page</button>
+                    <button type="button" id="qe-wipe-exit" class="btn-danger" style="width:100%;">Also wipe private notebook &amp; exit</button>
+                    <button type="button" id="qe-cancel" class="btn-outline" style="width:100%;">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/js/crypto-notebook.js" asp-append-version="true"></script>
+    <script src="~/js/sagip.js" asp-append-version="true"></script>
+</body>
+</html>

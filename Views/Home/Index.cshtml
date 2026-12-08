@@ -1,0 +1,172 @@
+@model HomeViewModel
+@{
+    var isFil = Model.Language == SagipConstants.LanguageFil;
+    var reportAction = Model.PrivacyAcknowledged ? "Index" : "Privacy";
+    var reportController = Model.PrivacyAcknowledged ? "Report" : "Home";
+    var options = new (string Id, bool Urgent, string LabelEn, string LabelFil, string HintEn, string HintFil, string Url)[]
+    {
+        ("danger", true,
+            "I am in danger right now.",
+            "Nasa panganib ako ngayon mismo.",
+            "→ emergency numbers only",
+            "→ mga numerong pang-emerhensya lamang",
+            Url.Action("Urgent", "Home")!),
+        ("report", false,
+            "Something happened. I want to tell the desk.",
+            "May nangyari. Gusto kong mag-ulat sa desk.",
+            "→ Report abuse",
+            "→ Mag-ulat nang pribado",
+            Url.Action(reportAction, reportController, new { thirdParty = false })!),
+        ("rights", false,
+            "I'm not sure if it counts as abuse.",
+            "Hindi ako sigurado kung pang-aabuso ito.",
+            "→ plain guide, RA 9262",
+            "→ simpleng gabay, RA 9262",
+            Url.Action("Rights", "Home")!),
+        ("third-party", false,
+            "I'm worried about someone else.",
+            "Nag-aalala ako para sa ibang tao.",
+            "→ how to help",
+            "→ ulat para sa iba",
+            Url.Action(reportAction, reportController, new { thirdParty = true })!),
+        ("status", false,
+            "I already have a reference code.",
+            "May reference code na ako.",
+            "→ check status",
+            "→ tingnan ang estado",
+            Url.Action("Index", "Status")!),
+    };
+}
+
+<article class="paper-sheet">
+    <!-- Upper Form Sheet -->
+    <div class="paper-sheet--padded" style="padding-bottom:0.5rem;">
+        <!-- STAGE 1: Focused First Screen (Masthead + What is happening right now? + 5 choices) -->
+        <div class="snap-section pace-stage pace-stage--first">
+            <header class="masthead masthead--centered">
+                <p class="kicker">@Model.Settings.FormatKicker("VIOLENCE AGAINST WOMEN AND CHILDREN DESK")</p>
+                <h1 class="sheet-title" style="letter-spacing:0.04em;margin-top:0.25rem;">
+                    SAGIP · PARA SA IYO LAMANG
+                </h1>
+                <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-mid);margin-top:0.35rem;">
+                    @(isFil
+                        ? "Para sa iyo lamang. Walang sine-save dito hangga’t hindi mo ipinapadala."
+                        : "For your eyes only. Nothing here is saved until you send it.")
+                </p>
+            </header>
+
+            <!-- Start Prompt + Red Circular Stamp -->
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1.5rem 0 1.25rem;" data-reveal>
+                <div class="min-w-0 stack-2" style="max-width:32rem;">
+                    <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-muted);">@(isFil ? "Magsimula rito" : "Start here")</p>
+                    <h2 class="hero-heading">
+                        @(isFil ? "Ano ang nangyayari ngayon?" : "What is happening right now?")
+                    </h2>
+                    <p class="font-mono" style="font-size:0.75rem;color:var(--color-ink-mid);padding-top:0.2rem;">
+                        @(isFil
+                            ? "Pumili ng isang kahon. Maaari kang bumalik at pumili ng iba."
+                            : "Check one box. You can come back and pick another.")
+                    </p>
+                </div>
+
+                @await Html.PartialAsync("_CircularStamp", new CircularStampModel(null, "ANONYMOUS", ["HINDI KAILANGAN", "NG PANGALAN"]))
+            </div>
+
+            <!-- 5 Checkbox Rows with left-margin blue handwriting -->
+            <div class="choice-list" id="home-choice-list" data-reveal data-reveal-delay="1">
+                <div aria-hidden="true" class="margin-hand-note margin-hand-note--md">
+                    <span>start</span>
+                    <span>here →</span>
+                </div>
+
+                @foreach (var opt in options)
+                {
+                    if (opt.Id == "third-party" && !Model.Settings.AllowThirdPartyReports)
+                    {
+                        continue;
+                    }
+                    var isDefaultChecked = opt.Id == "report";
+                    <a href="@opt.Url" class="choice-row" data-home-choice="@opt.Id" data-urgent="@(opt.Urgent ? "true" : "false")">
+                        <span class="choice-row__left">
+                            @await Html.PartialAsync("_PaperCheckbox", (isDefaultChecked, opt.Urgent))
+                            <span class="choice-row__label @(opt.Urgent ? "choice-row__label--urgent" : "")">
+                                @(isFil ? opt.LabelFil : opt.LabelEn)
+                            </span>
+                        </span>
+                        <span class="choice-row__hint @(opt.Urgent ? "choice-row__hint--urgent" : "")">
+                            @(isFil ? opt.HintFil : opt.HintEn)
+                        </span>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <!-- STAGE 2: Calm Below-the-Fold Strip (Danger Box + Private Incident Log / Walang Pressure) -->
+        <div class="snap-section pace-stage pace-stage--medium pace-divider">
+            <div class="md-grid-2" style="align-items:start;">
+                <div style="border:1.5px solid var(--color-stamp);padding:1.25rem;background:var(--color-paper);" class="stack-2" data-reveal>
+                    <p class="font-mono" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-stamp);">
+                        @(isFil ? "KUNG IKAW AY NASA PANGANIB" : "IF YOU ARE IN DANGER")
+                    </p>
+                    <p class="font-mono" style="font-size:0.875rem;line-height:1.6;">
+                        Call <strong style="font-size:1.125rem;">911</strong> · Barangay desk <strong class="tabular-nums">@Model.Settings.DeskContact</strong>
+                    </p>
+                </div>
+
+                <div class="stack-3 font-mono" style="font-size:0.8rem;line-height:1.65;margin-top:0.25rem;" data-reveal data-reveal-delay="1">
+                    <p>
+                        <strong>@(isFil ? "Hindi pa handa sa mga ito?" : "Not ready for any of this?")</strong>
+                        @(isFil
+                            ? "Magtago ng pribadong tala sa sarili mong talaan. Sa device lang na ito ito mananatili."
+                            : "Keep private notes in your own incident log. It stays on this device only.")
+                        <a asp-controller="Home" asp-action="Notebook" class="link-underline link-underline--ink" style="font-weight:700;">
+                            @(isFil ? "Buksan ang pribadong talaan" : "Open private log")
+                        </a>
+                    </p>
+                    <p class="font-hand" style="color:var(--color-pen);font-size:1.45rem;transform:rotate(-1deg);">
+                        walang pressure. take your time.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STAGE 3: Perforated Scissor Tear-Off Reference Stub -->
+    <div class="perforated-stub snap-section">
+        <span aria-hidden="true" class="scissor-mark">✂</span>
+        <div class="paper-sheet--padded pace-stage pace-stage--medium stack-3" data-reveal>
+            <p class="kicker">REFERENCE STUB · KEEP THIS PART</p>
+            <p class="stub-code-blank">_ _ _ _ - _ _ _ _ - _ _ _ _</p>
+            <p class="font-mono" style="font-size:11px;color:var(--color-ink-muted);">
+                Your 12-character code prints here after you send a report. Lost codes can&apos;t be recovered.
+            </p>
+            <div class="flex-row-wrap" style="padding-top:0.35rem;">
+                <a asp-controller="Status" asp-action="Index" class="btn-outline">@(isFil ? "SURIIN ANG CODE" : "CHECK STATUS")</a>
+                <a asp-controller="Home" asp-action="Contacts" class="link-underline">@(isFil ? "Mga Tanggapang Tutulong" : "Support Contacts")</a>
+            </div>
+        </div>
+    </div>
+</article>
+
+@section Scripts {
+<script>
+    (function () {
+        const list = document.getElementById('home-choice-list');
+        if (!list) return;
+        const rows = list.querySelectorAll('[data-home-choice]');
+        const checkSvg = '<svg viewBox="0 0 28 28" fill="none"><path d="M4 15.5 L11.5 22.5 L25 4.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        function highlight(activeId) {
+            rows.forEach((row) => {
+                const id = row.getAttribute('data-home-choice');
+                const box = row.querySelector('.paper-checkbox');
+                if (box) box.innerHTML = (id === activeId) ? checkSvg : '';
+            });
+        }
+        rows.forEach((row) => {
+            const id = row.getAttribute('data-home-choice');
+            row.addEventListener('mouseenter', () => highlight(id));
+            row.addEventListener('focus', () => highlight(id));
+        });
+    })();
+</script>
+}

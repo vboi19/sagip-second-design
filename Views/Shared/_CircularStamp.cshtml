@@ -1,0 +1,17 @@
+@model CircularStampModel
+<div aria-hidden="true" class="circular-stamp @Model.ExtraClass">
+    <div class="circular-stamp__inner">
+        @if (!string.IsNullOrEmpty(Model.TopLine))
+        {
+            <span class="circular-stamp__top">@Model.TopLine</span>
+        }
+        <span class="circular-stamp__main">@Model.MainLine</span>
+        @if (Model.SubLines != null)
+        {
+            foreach (var line in Model.SubLines)
+            {
+                <span class="circular-stamp__sub">@line</span>
+            }
+        }
+    </div>
+</div>
